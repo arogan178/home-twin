@@ -45,6 +45,7 @@ def test_semantic_mcp_tool_schemas(sample_path: Path) -> None:
         "optimise_spotlight_layout",
         "add_spotlight",
         "add_pendant",
+        "add_wall_light",
         "add_rope_light",
         "add_wall_switch",
         "move_wall_switch",
@@ -76,6 +77,8 @@ def test_semantic_mcp_tool_schemas(sample_path: Path) -> None:
     assert add_schema["$defs"]["PointInput"]["additionalProperties"] is False
     assert add_schema["$defs"]["SpotlightInput"]["additionalProperties"] is False
     assert tools["add_pendant"].parameters["$defs"]["PendantInput"]["additionalProperties"] is False
+    assert tools["add_wall_light"].annotations.readOnlyHint is False
+    assert tools["add_wall_light"].parameters["$defs"]["WallLightSpecInput"]["additionalProperties"] is False
     assert tools["add_rope_light"].parameters["$defs"]["RopeLightInput"]["additionalProperties"] is False
     assert tools["add_wall_switch"].parameters["$defs"]["WallSwitchInput"]["additionalProperties"] is False
     assert "arbitrary" not in " ".join(tool.description.lower() for tool in tools.values())

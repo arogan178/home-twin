@@ -16,10 +16,12 @@ from home_twin.fixtures import (
     PlannedPendant,
     PlannedRopeLight,
     PlannedSpotlight,
+    PlannedWallLight,
     PlannedWallSwitch,
     RoomLightingDesign,
     RopeLightFixture,
     SpotlightSpec,
+    WallLightFixture,
     WallSwitch,
 )
 from home_twin.geometry import (
@@ -28,6 +30,7 @@ from home_twin.geometry import (
     distance,
     distance_2d,
     point_in_polygon,
+    point_segment_distance,
     polygon_area,
     polygon_clearance,
     polygon_edge_distance,
@@ -476,6 +479,9 @@ def _rope_path_fits_ceiling(
     return True
 
 
+WALL_LIGHT_WALL_TOLERANCE_MM = 30.0
+
+
 def validate_room_lighting(
     design: RoomLightingDesign,
     context: RoomContext,
@@ -518,6 +524,58 @@ def validate_room_lighting(
                         (fixture.tag,),
                     )
                 )
+        elif isinstance(fixture, (PlannedWallLight, WallLightFixture)):
+            centre = Point2D(fixture.point.x, fixture.point.y)
+            wall = min(context.walls, key=lambda w: point_segment_distance(centre, w.start, w.end), default=None)
+            wall_gap = point_segment_distance(centre, wall.start, wall.end) if wall else float("inf")
+            if wall_gap > WALL_LIGHT_WALL_TOLERANCE_MM:
+                findings.append(
+                    Finding(
+                        "wall_light_off_wall",
+                        Severity.ERROR,
+                        f"{fixture.tag} backplate is {wall_gap:.0f} mm from the nearest wall face",
+                        (fixture.tag,),
+                        wall_gap,
+                        WALL_LIGHT_WALL_TOLERANCE_MM,
+                    )
+                )
+                continue
+            assert wall is not None
+            radius = fixture.spec.backplate_diameter_mm / 2
+            bottom = fixture.point.z - radius
+            top = fixture.point.z + radius
+            floor = context.room.elevation_mm
+            if (bottom < floor or top > context.ceiling.elevation_mm
+                    or (wall.base_elevation_mm is not None and bottom < wall.base_elevation_mm)
+                    or (wall.top_elevation_mm is not None and top > wall.top_elevation_mm)):
+                findings.append(Finding(
+                    "wall_light_height_outside_wall", Severity.ERROR,
+                    f"{fixture.tag} backplate extends beyond the wall height", (fixture.tag,),
+                ))
+            length = distance_2d(wall.start, wall.end)
+            offset = ((centre.x - wall.start.x) * (wall.end.x - wall.start.x)
+                      + (centre.y - wall.start.y) * (wall.end.y - wall.start.y)) / max(length, 1e-9)
+            if offset < radius or offset + radius > length:
+                findings.append(Finding(
+                    "wall_light_outside_wall", Severity.ERROR,
+                    f"{fixture.tag} backplate extends past a wall end", (fixture.tag,),
+                ))
+            head = fixture.emitter_point
+            if not circle_fits_polygon(Point2D(head.x, head.y), fixture.spec.head_diameter_mm / 2,
+                                       context.ceiling.polygon):
+                findings.append(Finding(
+                    "wall_light_outside_room", Severity.ERROR,
+                    f"{fixture.tag} head must face into the room", (fixture.tag,),
+                ))
+            for opening in context.openings:
+                if opening.host_wall_id != wall.wall_id:
+                    continue
+                if (bottom - floor <= opening.head_height_mm and top - floor >= opening.sill_height_mm
+                        and point_segment_distance(centre, opening.start, opening.end) <= radius):
+                    findings.append(Finding(
+                        "wall_light_over_opening", Severity.ERROR,
+                        f"{fixture.tag} backplate overlaps {opening.name}", (fixture.tag,),
+                    ))
         elif isinstance(fixture, (PlannedRopeLight, RopeLightFixture)):
             if not _rope_path_fits_ceiling(fixture, context):
                 findings.append(

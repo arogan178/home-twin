@@ -18,9 +18,11 @@ from home_twin.fixtures import (
     PlannedPendant,
     PlannedRopeLight,
     PlannedSpotlight,
+    PlannedWallLight,
     PlannedWallSwitch,
     RoomLightingDesign,
     RopeLightFixture,
+    WallLightFixture,
 )
 from home_twin.geometry import point_segment_distance
 from home_twin.model import Point2D, RoomContext
@@ -171,6 +173,11 @@ def build_installation_plan(
                 beam_angle = None
                 cutout = None
                 fixture_type = "pendant_bulb"
+                path = ()
+            elif isinstance(fixture, (PlannedWallLight, WallLightFixture)):
+                beam_angle = None
+                cutout = None
+                fixture_type = "wall_light"
                 path = ()
             else:
                 beam_angle = None

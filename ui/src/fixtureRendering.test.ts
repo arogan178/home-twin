@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addPendant,
+  addWallLight,
   addSpotlight,
   addSwitch,
   createFixtureMaterials,
@@ -177,4 +178,18 @@ describe("hiddenInCeilingVoid", () => {
   it("keeps a fan whose grille comes through the ceiling", () => {
     expect(hiddenInCeilingVoid(fan, 3450, false)).toBe(false);
   });
+});
+
+it("projects the wall diffuser east at 90 degrees and keeps every part selectable", () => {
+  const group = new THREE.Group();
+  const { handles, diffuser } = addWallLight(group, {
+    kind: "wall_light", tag: spotlight.tag, room_id: spotlight.room_id, switching_group: "READING", notes: [],
+    point: { x: 1000, y: 2000, z: 1200 }, facing_bearing_deg: 90,
+    spec: { projection_mm: 150, head_diameter_mm: 70, backplate_diameter_mm: 110,
+      model: null, lumens: 350, cct_kelvin: 3000, cri: 90, dimmable: true },
+  }, false, materials, keep);
+  expect(handles.every((mesh) => mesh.userData.tag === spotlight.tag)).toBe(true);
+  expect(diffuser.emissiveIntensity).toBe(0);
+  expect(bounds(group).min.x).toBeCloseTo(1);
+  expect(bounds(group).max.x).toBeCloseTo(1.185);
 });

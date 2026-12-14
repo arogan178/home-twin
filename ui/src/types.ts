@@ -72,6 +72,29 @@ const PendantFixtureSchema = z.object({
   notes: z.array(z.string()),
 });
 
+export const WallLightSpecSchema = z.object({
+  model: z.string().nullable(),
+  lumens: z.number().positive().nullable(),
+  cct_kelvin: z.number().int().positive().nullable(),
+  cri: z.number().min(0).max(100).nullable(),
+  dimmable: z.boolean(),
+  projection_mm: z.number().positive(),
+  head_diameter_mm: z.number().positive(),
+  backplate_diameter_mm: z.number().positive(),
+});
+
+const WallLightFixtureSchema = z.object({
+  id: z.string().optional(),
+  kind: z.literal("wall_light"),
+  tag: FixtureTagSchema,
+  room_id: RoomIdSchema,
+  point: PointSchema,
+  facing_bearing_deg: z.number(),
+  spec: WallLightSpecSchema,
+  switching_group: z.string().min(1),
+  notes: z.array(z.string()),
+});
+
 export const RopeLightSpecSchema = z.object({
   model: z.string().nullable(),
   lumens_per_m: z.number().positive().nullable(),
@@ -98,6 +121,7 @@ const RopeLightFixtureSchema = z.object({
 const TypedFixtureSchema = z.discriminatedUnion("kind", [
   RecessedSpotlightSchema,
   PendantFixtureSchema,
+  WallLightFixtureSchema,
   RopeLightFixtureSchema,
 ]);
 

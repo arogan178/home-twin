@@ -693,3 +693,25 @@
   flex: 1;
   text-align: left;
 }
+
+/* Keep zoom, compass and scale off the room and its installation labels. */
+@media (max-width: 760px) {
+  .plan-body {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .plan-body > .ceiling-plan {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .plan-body > .plan-chrome {
+    position: static;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 8px;
+    gap: 4px;
+  }
+}

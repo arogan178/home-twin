@@ -12,6 +12,9 @@ that happens to implement it.
 - **Pendant bulb**: a point luminaire suspended from a ceiling anchor. The
   ceiling anchor and luminous centre are different positions, separated by the
   pendant drop.
+- **Wall light**: a backplate on a wall face with a head projected into the
+  room. Bearing runs clockwise from plan north. The diffuser is shown in 3D
+  and contributes no estimated lux.
 - **Rope light**: a flexible linear luminaire installed along a path. It is not
   a collection of synthetic spotlights.
 - **Wall switch**: a physical wall-mounted control device. Its authoritative

@@ -86,6 +86,17 @@ function fixturePayload(fixture: Fixture) {
       notes: fixture.notes,
     };
   }
+  if (fixture.kind === "wall_light") {
+    return {
+      facing_bearing_deg: fixture.facing_bearing_deg,
+      kind: fixture.kind,
+      tag: fixture.tag,
+      point: fixture.point,
+      spec: fixture.spec,
+      switching_group: fixture.switching_group,
+      notes: fixture.notes,
+    };
+  }
   return {
     kind: fixture.kind,
     tag: fixture.tag,

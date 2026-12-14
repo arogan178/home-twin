@@ -18,38 +18,38 @@ type Unit = {
   box: readonly [number, number, number, number, number, number];
 };
 
-/** A real kitchen schedule, in the world bounds its cabinetry script publishes. */
+/** Synthetic kitchen units in building millimetres. */
 const UNITS: Unit[] = [
-  { name: "Sink base cabinet", role: "base", facing: "south", box: [17567, 9139, 1050, 18467, 9739, 1920] },
+  { name: "Sink base cabinet", role: "base", facing: "south", box: [1600, 4200, 1050, 2500, 4800, 1920] },
   { name: "Integrated dishwasher", role: "base", facing: "south", front: "integrated", appliance: "dishwasher",
-    box: [16967, 9139, 1050, 17567, 9739, 1920] },
+    box: [1000, 4200, 1050, 1600, 4800, 1920] },
   { name: "Corner filler panel", role: "filler", facing: "south", front: "none",
-    box: [18467, 9139, 1050, 18628, 9739, 1920] },
+    box: [2500, 4200, 1050, 2700, 4800, 1920] },
   { name: "Kitchen run stone worktop", role: "worktop", facing: "south", front: "none", finish: "stone",
-    box: [16967, 9119, 1920, 18628, 9739, 1950] },
+    box: [1000, 4180, 1920, 2700, 4800, 1950] },
   { name: "Open display shelf", role: "shelf", facing: "south", front: "open",
-    box: [16967, 9419, 2400, 18628, 9719, 2440] },
+    box: [1000, 4480, 2400, 2700, 4780, 2440] },
   { name: "Upper wall cabinet, west end", role: "wall", facing: "south",
-    box: [16967, 9389, 2960, 17467, 9739, 3450] },
-  { name: "Upper wall cabinets", role: "wall", facing: "south", box: [17467, 9389, 2960, 18628, 9739, 3450] },
+    box: [1000, 4450, 2960, 1500, 4800, 3450] },
+  { name: "Upper wall cabinets", role: "wall", facing: "south", box: [1500, 4450, 2960, 2700, 4800, 3450] },
   { name: "Appliance tower, microwave on a pull-out", role: "tall", facing: "west",
-    box: [18628, 7039, 1050, 19228, 7639, 3450] },
+    box: [2700, 2100, 1050, 3300, 2700, 3450] },
   { name: "Built-in oven tower cabinet", role: "tall", facing: "west", appliance: "oven",
-    box: [18628, 6439, 1050, 19228, 7039, 3450] },
+    box: [2700, 1500, 1050, 3300, 2100, 3450] },
   { name: "Fridge, Midea Insta-Fit MDRF705BIE70", role: "tall", facing: "west", front: "glass",
-    finish: "grey_glass", appliance: "fridge", box: [18628, 5437, 1050, 19228, 6270, 2960] },
+    finish: "grey_glass", appliance: "fridge", box: [2700, 500, 1050, 3300, 1333, 2960] },
   { name: "Coffee bar cup shelf cabinet", role: "wall", facing: "west", front: "open",
-    box: [18628, 7639, 2960, 19228, 8639, 3450] },
+    box: [2700, 2700, 2960, 3300, 3700, 3450] },
   { name: "Corner base cupboard, blind, pull-out", role: "base", facing: "south",
-    box: [18628, 9119, 1050, 19228, 9739, 1920] },
+    box: [2700, 4180, 1050, 3300, 4800, 1920] },
   { name: "Kitchen island", role: "island", facing: "east", front: "drawers",
-    box: [17028, 5739, 1050, 17628, 8139, 1920] },
+    box: [700, 700, 1050, 1300, 3100, 1920] },
   { name: "Island stone worktop", role: "worktop", facing: "east", front: "none", finish: "stone",
-    box: [16728, 5739, 1920, 17628, 8139, 1950] },
+    box: [400, 700, 1920, 1300, 3100, 1950] },
   { name: "Island south support gable", role: "gable", facing: "south", front: "none",
-    box: [16728, 5739, 1050, 17028, 5757, 1920] },
+    box: [400, 700, 1050, 700, 718, 1920] },
   { name: "Induction cooktop with integrated downdraft", role: "appliance", facing: "east", front: "none",
-    finish: "glass", appliance: "cooktop", box: [17048, 6939, 1950, 17568, 7739, 1970] },
+    finish: "glass", appliance: "cooktop", box: [720, 1900, 1950, 1240, 2700, 1970] },
 ];
 
 function buildingObject(unit: Unit): BuildingObject {
@@ -145,7 +145,7 @@ describe("kitchen unit rendering", () => {
     // fabricate one. The shape stays a choice the type offers, so it
     // keeps its own cover rather than riding on a unit.
     const curved: Unit = { name: "Curved end wall cabinet", role: "wall", facing: "south", shape: "curved",
-      box: [16967, 9389, 2960, 17467, 9739, 3450] };
+      box: [1000, 4450, 2960, 1500, 4800, 3450] };
     const { claimed, group, dispose } = render(buildingObject(curved));
     try {
       expect(claimed).toBe(true);
@@ -177,7 +177,7 @@ describe("kitchen unit rendering", () => {
 
   it("raises the mixer tap above the worktop line", () => {
     const sink: Unit = { name: "Undermount kitchen sink with mixer tap", role: "appliance", facing: "south",
-      front: "none", finish: "stainless", appliance: "sink", box: [17717, 9214, 1750, 18317, 9664, 1950] };
+      front: "none", finish: "stainless", appliance: "sink", box: [1750, 4275, 1750, 2350, 4725, 1950] };
     const { claimed, group, dispose } = render(buildingObject(sink));
     try {
       expect(claimed).toBe(true);
@@ -347,7 +347,7 @@ describe("kitchen unit rendering", () => {
 
   it("splits a drawer bank on its authored bays, each drawer opened from a channel over it", () => {
     const unit = kitchenUnit(buildingObject({ name: "Coffee bar base drawers", role: "base", facing: "west", front: "drawers",
-      box: [18628, 7537, 1050, 19228, 8519, 1920] }))!;
+      box: [2700, 2600, 1050, 3300, 3582, 1920] }))!;
     const bays = [[1162, 1450], [1450, 1700], [1700, 1910]].map(([z0, z1]) => ({ kind: "drawer", z0: (z0! - 1050) / 1000, z1: (z1! - 1050) / 1000 }));
     const { fronts } = kitchenFronts(unit, 0.982, 0.87, bays);
     expect(fronts.map((f) => [f.kind, +f.z0.toFixed(4), +f.z1.toFixed(4), f.channel?.profile])).toEqual([
@@ -379,7 +379,7 @@ describe("kitchen unit rendering", () => {
     const plates = joineryParts(group, "Hinge plate");
     // A 2.3 m leaf takes five hinges, all on the right as you face it: south, for a west-facing run.
     expect(plates).toHaveLength(5);
-    for (const plate of plates) expect(plate.box.getCenter(new THREE.Vector3()).y).toBeLessThan(7.039 + 0.03);
+    for (const plate of plates) expect(plate.box.getCenter(new THREE.Vector3()).y).toBeLessThan(2.1 + 0.03);
   });
 
   it("puts the oven in its authored bay, drawers under it and a door over it", () => {
@@ -399,10 +399,10 @@ describe("kitchen unit rendering", () => {
 
   it("closes a blind face flush and lifts a flap with no grip", () => {
     const blind = kitchenUnit(buildingObject({ name: "Corner store, blind", role: "wall", facing: "west", front: "none",
-      box: [18628, 9119, 2400, 19228, 9739, 3450] }))!;
+      box: [2700, 4180, 2400, 3300, 4800, 3450] }))!;
     expect(kitchenFronts(blind, 0.62, 1.05, []).fronts.map((f) => [f.kind, f.channel])).toEqual([["blind", null]]);
     const flap = kitchenUnit(buildingObject({ name: "Toaster garage", role: "wall", facing: "west", front: "lift",
-      box: [18628, 9119, 1950, 19228, 9739, 2400] }))!;
+      box: [2700, 4180, 1950, 3300, 4800, 2400] }))!;
     expect(kitchenFronts(flap, 0.62, 0.45, []).fronts.map((f) => [f.kind, f.hinge, f.grip])).toEqual([["flap", "top", "none"]]);
   });
 

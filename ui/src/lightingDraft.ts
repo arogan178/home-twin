@@ -161,6 +161,46 @@ export function newPendant(
   };
 }
 
+export function newWallLight(
+  design: Design,
+  fixtures: ReadonlyArray<Fixture>,
+  switchingGroup: string,
+  otherRooms: OtherRoomTags,
+  at = deepestInteriorPoint(design.ceiling.polygon.outer),
+): Extract<Fixture, { kind: "wall_light" }> | null {
+  const diameter = 110;
+  const blocked: Array<{ host_wall_id: string; start: Vec2; end: Vec2 }> = [...design.openings];
+  for (const fixture of fixtures) {
+    if (fixture.kind !== "wall_light") continue;
+    const host = findWallSwitchSeat(design.walls, [], fixture.point, fixture.spec.backplate_diameter_mm);
+    if (!host) continue;
+    const wall = design.walls.find((item) => item.wall_id === host.host_wall_id)!;
+    const radius = fixture.spec.backplate_diameter_mm / 2;
+    const edge = (d: number) => ({
+      x: fixture.point.x + wall.inward_normal.y * d,
+      y: fixture.point.y - wall.inward_normal.x * d,
+    });
+    blocked.push({ host_wall_id: host.host_wall_id, start: edge(-radius), end: edge(radius) });
+  }
+  const seat = findWallSwitchSeat(design.walls, blocked, at, diameter);
+  if (!seat) return null;
+  const wall = design.walls.find((item) => item.wall_id === seat.host_wall_id)!;
+  const dx = wall.end.x - wall.start.x;
+  const dy = wall.end.y - wall.start.y;
+  const fraction = seat.offset_mm / Math.hypot(dx, dy);
+  return {
+    kind: "wall_light",
+    tag: nextInstallationTag([...otherRooms, ...fixtures], "WL"),
+    room_id: design.room.id,
+    point: { x: wall.start.x + dx * fraction, y: wall.start.y + dy * fraction, z: design.room.elevation_mm + 1200 },
+    facing_bearing_deg: (Math.atan2(wall.inward_normal.x, wall.inward_normal.y) * 180 / Math.PI + 360) % 360,
+    spec: { model: null, lumens: 350, cct_kelvin: 3000, cri: 90, dimmable: true,
+      projection_mm: 150, head_diameter_mm: 70, backplate_diameter_mm: diameter },
+    switching_group: switchingGroup,
+    notes: [],
+  };
+}
+
 export function newRopeLight(
   design: Design,
   fixtures: ReadonlyArray<Fixture>,

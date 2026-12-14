@@ -36,6 +36,7 @@ from home_twin.fixtures import (
     PlannedRopeLight,
     PlannedSensor,
     PlannedSpotlight,
+    PlannedWallLight,
     PlannedWallSwitch,
     RoomLightingDesign,
     RopeLightSpec,
@@ -43,11 +44,13 @@ from home_twin.fixtures import (
     SensorKind,
     SensorSpec,
     SpotlightSpec,
+    WallLightSpec,
     WallSwitchFace,
     WallSwitchKind,
     WallSwitchSpec,
 )
 from home_twin.http_security import DEV_ORIGINS, LOOPBACK_HOSTS, WILDCARD_HOSTS, BodyLimits, BrowserRequests
+from home_twin.lighting_inputs import WallLightSpecInput
 from home_twin.model import HomeTwin, Point3D, Vector3D
 from home_twin.plan_draft import (
     DraftPlanError,
@@ -159,6 +162,16 @@ class DraftPendantInput(StrictModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class DraftWallLightInput(StrictModel):
+    kind: Literal["wall_light"]
+    tag: Annotated[str, Field(min_length=1, max_length=80)]
+    point: PointInput
+    facing_bearing_deg: float
+    spec: WallLightSpecInput
+    switching_group: Annotated[str, Field(min_length=1, max_length=120)]
+    notes: list[str] = Field(default_factory=list)
+
+
 class RopeLightSpecInput(StrictModel):
     model: str | None = None
     lumens_per_m: Annotated[float | None, Field(gt=0)] = 900
@@ -217,7 +230,7 @@ class DraftSensorInput(StrictModel):
 
 
 class LayoutInput(StrictModel):
-    fixtures: list[DraftFixtureInput | DraftPendantInput | DraftRopeLightInput]
+    fixtures: list[DraftFixtureInput | DraftPendantInput | DraftWallLightInput | DraftRopeLightInput]
     switches: list[DraftWallSwitchInput] = Field(default_factory=list)
     sensors: list[DraftSensorInput] = Field(default_factory=list)
 
@@ -301,6 +314,18 @@ def _room_lighting_design(room_id: str, value: LayoutInput) -> RoomLightingDesig
                     room_id=room_id,
                     point=_point(fixture.point),
                     spec=PendantSpec(**fixture.spec.model_dump()),
+                    switching_group=fixture.switching_group,
+                    notes=tuple(fixture.notes),
+                )
+            )
+        elif isinstance(fixture, DraftWallLightInput):
+            luminaires.append(
+                PlannedWallLight(
+                    tag=fixture.tag,
+                    room_id=room_id,
+                    point=_point(fixture.point),
+                    facing_bearing_deg=fixture.facing_bearing_deg,
+                    spec=WallLightSpec(**fixture.spec.model_dump()),
                     switching_group=fixture.switching_group,
                     notes=tuple(fixture.notes),
                 )

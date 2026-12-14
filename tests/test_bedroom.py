@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ifcopenshell
+import ifcopenshell.util.unit
 import pytest
 
 from home_twin.bedroom import BedroomFurniture, WardrobeBay, save_bedroom_furniture
@@ -90,6 +91,21 @@ def test_the_bed_stands_on_its_rug_rather_than_colliding_with_it(sample_path) ->
 
     objects = _objects(sample_path, room)
     assert objects[ids["RG01"]].bounds.maximum.z == pytest.approx(FLOOR + 12)
+
+
+def test_a_wall_panel_and_a_curtain_stack_survive_save_and_reload(sample_path) -> None:
+    room = _room_id(sample_path)
+    panel = BedroomFurniture("HB01", room, "wall_panel", Point3D(750, 20, FLOOR), 1400, 19, 1250)
+    stack = BedroomFurniture("CT01", room, "curtain", Point3D(1700, 400, FLOOR), 150, 400, 2200, finish="olive_linen")
+
+    ids = save_bedroom_furniture(sample_path, (panel, stack))
+
+    objects = _objects(sample_path, room)
+    assert objects[ids["HB01"]].bounds.maximum.z == pytest.approx(FLOOR + 1250)
+    assert objects[ids["CT01"]].properties["Pset_HomeTwinBedroom.Role"] == "curtain"
+    model = ifcopenshell.open(sample_path)
+    assert model.by_guid(ids["HB01"]).ObjectType == "bedroom_wall_panel"
+    assert model.by_guid(ids["CT01"]).ObjectType == "bedroom_curtain"
 
 
 def test_furniture_that_collides_with_the_room_s_own_joinery_is_rejected(sample_path) -> None:
@@ -264,6 +280,41 @@ def test_each_bay_gets_its_own_boards_within_its_slice_of_the_run(sample_path) -
     # drawer's division and its front.
     assert len(items) == 11
     assert sum(1 for item in items if item.SweptArea.is_a("IfcCircleProfileDef")) == 1
+
+
+def test_a_head_infill_stops_the_carcass_short_of_the_ceiling(sample_path) -> None:
+    room = _room_id(sample_path)
+    run = BedroomFurniture(
+        "WR01", room, "wardrobe", Point3D(5000, 1400, FLOOR), 600, 2400, 2200,
+        outline_mm=TAPERED_OUTLINE, front_bearing_deg=180, plinth_height_mm=80, head_infill_mm=30,
+        bays=(WardrobeBay(0, 2400, rail_heights_mm=(1450,), shelf_heights_mm=(2090,)),),
+    )
+
+    ids = save_bedroom_furniture(sample_path, (run,))
+
+    assert _objects(sample_path, room)[ids["WR01"]].properties["Pset_HomeTwinBedroom.HeadInfillMm"] == 30
+    model = ifcopenshell.open(sample_path)
+    unit = ifcopenshell.util.unit.calculate_unit_scale(model) * 1000
+    boxes = [
+        (item.Position.Location.Coordinates[2] * unit, (item.Position.Location.Coordinates[2] + item.Depth) * unit)
+        for item in model.by_guid(ids["WR01"]).Representation.Representations[0].Items
+        if not item.SweptArea.is_a("IfcCircleProfileDef")
+    ]
+    # The infill fills the last 30 mm; nothing else reaches past the carcass top.
+    assert (pytest.approx(2170), pytest.approx(2200)) in boxes
+    assert max(top for bottom, top in boxes if bottom < 2169) == pytest.approx(2170)
+
+
+def test_a_rail_must_leave_a_hanger_hook_room_under_the_shelf() -> None:
+    with pytest.raises(ValueError, match="hanger hook"):
+        WardrobeBay(0, 600, rail_heights_mm=(1616,), shelf_heights_mm=(1634,))
+    WardrobeBay(0, 600, rail_heights_mm=(1616,), shelf_heights_mm=(1699,))
+    with pytest.raises(ValueError, match="inside the unit"):
+        BedroomFurniture(
+            "WR01", "ROOM", "wardrobe", Point3D(5000, 1400, 0), 600, 2400, 2200,
+            outline_mm=TAPERED_OUTLINE, front_bearing_deg=180, plinth_height_mm=80, head_infill_mm=30,
+            shelf_heights_mm=(2100,),
+        )
 
 
 def test_a_rail_keeps_the_parent_run_axis_when_a_bay_is_nearly_square(sample_path) -> None:
@@ -448,3 +499,66 @@ def test_a_tag_that_already_labels_another_fitting_is_refused(sample_path) -> No
     with pytest.raises(RuntimeError, match="already labels"):
         save_bedroom_furniture(sample_path, (mirror,))
     assert sample_path.read_bytes() == before, "a refused save must leave the model untouched"
+
+
+def test_an_ottoman_bed_saves_a_deeper_storage_base(sample_path) -> None:
+    room = _room_id(sample_path)
+    bed = BedroomFurniture(
+        "BD01", room, "bed", Point3D(750, 1000, FLOOR), 1400, 2000, 1100, rotation_deg=180, storage_base=True
+    )
+
+    ids = save_bedroom_furniture(sample_path, (bed,))
+
+    saved = _objects(sample_path, room)[ids["BD01"]]
+    assert saved.properties["Pset_HomeTwinBedroom.StorageBase"] is True
+    model = ifcopenshell.open(sample_path)
+    unit = ifcopenshell.util.unit.calculate_unit_scale(model) * 1000
+    solids = model.by_guid(ids["BD01"]).Representation.Representations[0].Items
+    # Headboard (1100), ottoman box base (350), mattress (200 at z=350), and pillows.
+    heights = sorted(round(item.Depth * unit) for item in solids[:3])
+    assert heights == [200, 350, 1100]
+    with pytest.raises(ValueError, match="storage base"):
+        BedroomFurniture("RG01", room, "rug", Point3D(750, 1000, FLOOR), 1400, 2000, 12, storage_base=True)
+
+
+def test_a_vanity_apron_drawer_hangs_under_a_continuous_worktop(sample_path) -> None:
+    room = _room_id(sample_path)
+    vanity = BedroomFurniture(
+        "VN01",
+        room,
+        "vanity",
+        Point3D(1400, 550, FLOOR),
+        2400,
+        700,
+        700,
+        outline_mm=SLOPING_RUN,
+        front_bearing_deg=270,
+        bays=(
+            WardrobeBay(0, 800, drawer_heights_mm=(158, 316, 474, 632), shelf_heights_mm=(700,), role="drawers"),
+            WardrobeBay(
+                800,
+                1600,
+                drawer_heights_mm=(700,),
+                drawer_base_mm=600,
+                divider_height_mm=682,
+                role="knee_hole_with_apron_drawer",
+            ),
+        ),
+    )
+
+    ids = save_bedroom_furniture(sample_path, (vanity,))
+
+    saved = _objects(sample_path, room)[ids["VN01"]]
+    assert "db=600" in saved.properties["Pset_HomeTwinBedroom.Bays"]
+    model = ifcopenshell.open(sample_path)
+    unit = ifcopenshell.util.unit.calculate_unit_scale(model) * 1000
+    apron = [
+        (round(item.Position.Location.Coordinates[2] * unit), round(item.Depth * unit))
+        for item in model.by_guid(ids["VN01"]).Representation.Representations[0].Items
+        if round(item.Position.Location.Coordinates[2] * unit) == 600
+    ]
+    assert apron == [(600, 82)], "the apron drawer sits between 600 and the 18 mm top board"
+    with pytest.raises(ValueError, match="drawer base"):
+        WardrobeBay(0, 600, drawer_base_mm=600)
+    with pytest.raises(ValueError, match="below its lowest drawer"):
+        WardrobeBay(0, 600, drawer_heights_mm=(610,), drawer_base_mm=600)

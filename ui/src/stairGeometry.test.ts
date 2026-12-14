@@ -9,13 +9,13 @@ const FLIGHT = {
   kind: "STRAIGHT",
   footprint: {
     outer: [
-      { x: 20856, y: 1716 },
-      { x: 22092, y: 1716 },
-      { x: 22092, y: 2994 },
-      { x: 20856, y: 2994 },
+      { x: 3500, y: 1500 },
+      { x: 4886, y: 1500 },
+      { x: 4886, y: 2778 },
+      { x: 3500, y: 2778 },
     ],
   },
-  bounds: { minimum: { x: 20856, y: 1716, z: 0 }, maximum: { x: 22092, y: 2994, z: 1050 } },
+  bounds: { minimum: { x: 3500, y: 1500, z: 0 }, maximum: { x: 4886, y: 2778, z: 1050 } },
   base_elevation_mm: 0,
   rise_mm: 1050,
   tread_depth_mm: 255.6,
@@ -31,8 +31,8 @@ const FLIGHT = {
 } as unknown as Stair;
 
 // The panelled wall the flight climbs against, and the far wall of the room.
-const NEAR_WALL = { start: { x: 22106, y: 344 }, end: { x: 22106, y: 5337 } };
-const FAR_WALL = { start: { x: 16967, y: 344 }, end: { x: 16967, y: 5337 } };
+const NEAR_WALL = { start: { x: 4900, y: 194 }, end: { x: 4900, y: 5000 } };
+const FAR_WALL = { start: { x: 500, y: 194 }, end: { x: 500, y: 5000 } };
 
 describe("stairBand", () => {
   it("is one raking run at the flight's own pitch, not a set of steps", () => {
@@ -46,7 +46,7 @@ describe("stairBand", () => {
   });
 
   it("puts the band against the wall, not on the open edge", () => {
-    expect(stairBand(FLIGHT, [NEAR_WALL, FAR_WALL])!.centreXM).toBeGreaterThan(22.0);
+    expect(stairBand(FLIGHT, [NEAR_WALL, FAR_WALL])!.centreXM).toBeGreaterThan(4.8);
   });
 
   it("covers the stepped panel bottoms it is there to hide", () => {

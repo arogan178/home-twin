@@ -7,10 +7,10 @@ import type { WholePlan } from "./types";
 
 function planWithStair(baseElevationMm: number): WholePlan {
   const footprint = { outer: [
-    { x: 20856, y: 1716 },
-    { x: 22092, y: 1716 },
-    { x: 22092, y: 2994 },
-    { x: 20856, y: 2994 },
+    { x: 3500, y: 1500 },
+    { x: 4886, y: 1500 },
+    { x: 4886, y: 2778 },
+    { x: 3500, y: 2778 },
   ], holes: [] };
   return {
     revision: "sha256:test",
@@ -83,7 +83,7 @@ describe("buildStairFlightParts", () => {
     expect(parts.landingRiser?.topElevationM).toBeCloseTo(1.05);
     expect(
       (parts.landingRiser?.centreYM ?? 0) + (parts.landingRiser?.goingDepthM ?? 0) / 2,
-    ).toBeCloseTo(2.994);
+    ).toBeCloseTo(2.778);
   });
 });
 

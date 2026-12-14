@@ -11,6 +11,7 @@ import { renderConcealedCove } from "./coveRendering";
 import { coveBasis, coveLuminance, coveWashes } from "./coveWash";
 import {
   addPendant,
+  addWallLight,
   addRope,
   addSpotlight,
   addSwitch,
@@ -143,6 +144,15 @@ renderingOrder.forEach((fixture) => {
   const group = new THREE.Group();
   content.add(group);
   fixtureGroups.set(fixture.tag, group);
+  if (fixture.kind === "wall_light") {
+    const { handles, diffuser } = addWallLight(group, fixture, active, fixtureMaterials, track);
+    dimGlow(fixture, diffuser);
+    for (const handle of handles) {
+      pickable.push(handle);
+      selectable(fixture.tag, handle);
+    }
+    return;
+  }
   if (fixture.kind === "rope_light") {
     const material = track(new THREE.MeshStandardMaterial({
       color: active ? 0xfff1dc : 0xd9d3c7,

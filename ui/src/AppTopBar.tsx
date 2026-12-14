@@ -1,5 +1,6 @@
 import { AlertTriangle, FileUp, LampCeiling, PencilRuler } from "lucide-react";
 
+import { DEMO } from "./demo";
 import type { Project, WorkspaceMode } from "./types";
 
 export function AppTopBar({
@@ -15,10 +16,13 @@ export function AppTopBar({
 }) {
   return (
     <header className="topbar">
-      <div className="brand-mark"><LampCeiling size={18} /><span>Home Twin</span></div>
+      <div className="brand-mark"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M3 28V12L16 4l13 8v16H3ZM16 4v10" stroke="currentColor" strokeWidth="2" />
+        <path d="M16 12 9 23h14Z" fill="#efb978" />
+      </svg><span>Home Twin</span></div>
       <div className="project-title">
         <span>{project.building.name}</span>
-        <small>{project.building.schema} · local model</small>
+        <small>{project.building.schema} · {DEMO ? "sample model" : "local model"}</small>
       </div>
       <div className="segmented" role="group" aria-label="Workspace">
         <button

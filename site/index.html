@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Home Twin: plan your home's lighting with your AI agent</title>
+  <title>Home Twin · Open-source lighting design</title>
   <meta name="description" content="Home Twin keeps your floor plan as an IFC building model on your own computer. You and your AI agent place lights on the same model, checked against the same rules, to the millimetre.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,9 +15,15 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="masthead">
-    <a class="wordmark" href="./" aria-label="Home Twin home">Home Twin</a>
+    <a class="wordmark" href="./" aria-label="Home Twin home">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="M3 28V12L16 4l13 8v16H3ZM16 4v10" stroke="currentColor" stroke-width="2"/>
+        <path d="M16 12 9 23h14Z" fill="#b46b30"/>
+      </svg>Home Twin</a>
     <nav aria-label="Primary">
-      <a href="https://github.com/arogan178/home-twin/tree/main/docs">Docs</a>
+      <a class="nav-extra" href="#workflow">Workflow</a>
+      <a class="nav-extra" href="#install">Install</a>
+      <a href="https://github.com/arogan178/home-twin/tree/master/docs">Docs</a>
       <a href="https://github.com/arogan178/home-twin">Source</a>
     </nav>
   </header>
@@ -25,18 +31,19 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Trace your home once. Plan its lighting with your AI agent, to the millimetre.</h1>
-        <p class="lede">Home Twin keeps your floor plan as an IFC building model on your own computer. You place lights on a plan or in 3D. Your agent places them through MCP. Both of you edit the same model, and every change passes the same checks before it is saved.</p>
+        <p class="kicker">Open-source lighting design</p>
+        <h1 id="hero-title">Plan your home<br>in <em>light.</em></h1>
+        <p class="lede">Trace a floor plan, place lights in 3D and take a checked schedule to your electrician. You and your AI agent work on the same IFC file, on your computer.</p>
         <p class="actions">
-          <a class="button" href="https://github.com/arogan178/home-twin">Get the source</a>
-          <a class="quiet-link" href="demo/">Try the demo</a>
-          <a class="quiet-link" href="#agent">See what your agent reads</a>
+          <a class="button" href="demo/">Explore the demo <span aria-hidden="true">↗</span></a>
+          <a class="quiet-link" href="#install">Install locally</a>
         </p>
       </div>
 
-      <figure class="plan" data-lights="off">
+      <figure class="plan" data-lights="on">
+        <div class="drawing-title"><span>01 / Open plan</span><span>Ceiling · mm</span></div>
         <svg class="rcp" viewBox="-760 -760 7520 5520" role="group" aria-labelledby="plan-title plan-desc">
-          <title id="plan-title">Reflected ceiling plan of the demo room</title>
+          <title id="plan-title">Reflected ceiling plan of an example room</title>
           <desc id="plan-desc">A 6000 by 4000 millimetre open-plan room with tall kitchen cabinetry on the north wall, an AC unit above it, and a dining table in the middle. Four recessed spotlights and one pendant. A wall switch on the west wall turns the main group on.</desc>
           <defs>
             <pattern id="hatch" width="120" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -117,7 +124,7 @@
             <text class="tag tag--side" x="3180" y="2060">PN01</text>
           </a>
 
-          <g class="switch" role="button" tabindex="0" aria-pressed="false" aria-label="Wall switch S01. Switch the spotlights on">
+          <g class="switch" role="button" tabindex="0" aria-pressed="true" aria-label="Wall switch S01. Switch the spotlights off">
             <rect class="hit" x="-300" y="3200" width="620" height="600"/>
             <line class="switch-lead" x1="0" y1="3500" x2="180" y2="3500"/>
             <circle class="switch-body" cx="240" cy="3500" r="70"/>
@@ -126,23 +133,24 @@
           </g>
         </svg>
         <figcaption>
-          <button class="switch-button" type="button" aria-pressed="false">Switch on</button>
-          <span>Hand-placed layout in the demo room that ships with Home Twin. Pools are each spotlight's 36° beam footprint on a 750 mm task plane: a lumen and beam-cone approximation, not a lux simulation. The pendant is drawn, not estimated.</span>
+          <button class="switch-button" type="button" aria-pressed="true">Switch off</button>
+          <span>Switch the spots or select a fitting to inspect the example. Pools show a 36° beam on a 750 mm plane. Lumen and beam-cone approximation only, without lux simulation.</span>
         </figcaption>
       </figure>
     </section>
 
     <section class="sheet agent" id="agent" aria-labelledby="agent-title">
       <div class="agent-copy">
-        <h2 id="agent-title">The same room, as your agent reads it</h2>
+        <p class="kicker">IFC + MCP</p>
+        <h2 id="agent-title">What your agent sees</h2>
         <p>Home Twin runs an MCP server beside the plan. Your agent asks for the room and gets the lights you see, in millimetres, with their IFC identities. When it moves one, the change goes through the same checks and the same verified save as yours.</p>
         <p class="hint">Point at a light on the drawing to find it here.</p>
       </div>
       <figure class="transcript">
-        <figcaption><code>get_lighting_layout("Open plan")</code>, abridged</figcaption>
+        <figcaption><code>get_room_lighting_design(room_id)</code>, abridged</figcaption>
 <pre><code>{
   "room_id": "0nNvfRhrPAtw4cmo52dcsY",
-  "fixtures": [<span class="entry" id="fx-SP01" data-fixture="SP01" tabindex="-1">    { "tag": "SP01", "kind": "recessed_spotlight",
+  "luminaires": [<span class="entry" id="fx-SP01" data-fixture="SP01" tabindex="-1">    { "tag": "SP01", "kind": "recessed_spotlight",
       "point": { "x": 2250.0, "y": 2950.0, "z": 2800.0 },
       "spec": { "lumens": 650.0, "beam_angle_deg": 36.0,
                 "cct_kelvin": 3000, "cri": 90.0 },
@@ -153,25 +161,26 @@
       "switching_group": "OPEN_PLAN_MAIN" },</span><span class="entry" id="fx-SP04" data-fixture="SP04" tabindex="-1">    { "tag": "SP04", "kind": "recessed_spotlight",
       "point": { "x": 5000.0, "y": 900.0, "z": 2800.0 },
       "switching_group": "OPEN_PLAN_MAIN" },</span><span class="entry" id="fx-PN01" data-fixture="PN01" tabindex="-1">    { "tag": "PN01", "kind": "pendant_bulb",
-      "point": { "x": 3000.0, "y": 2000.0, "z": 1500.0 },
+      "point": { "x": 3000.0, "y": 2000.0, "z": 2800.0 },
+      "spec": { "drop_mm": 1300.0 },
       "switching_group": "DINING" }</span>  ]
 }</code></pre>
       </figure>
     </section>
 
-    <section class="sheet workflow" aria-labelledby="workflow-title">
-      <h2 id="workflow-title">From a scanned drawing to an electrician's schedule</h2>
+    <section class="sheet workflow" id="workflow" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">From drawing to installation</h2>
       <ol>
         <li><strong>Trace the plan</strong> over a scan of the drawing, and check the scale against two printed dimensions.</li>
         <li><strong>Build the model.</strong> The trace compiles into an IFC file that is reopened and verified before it replaces anything.</li>
-        <li><strong>Place the lights</strong>: spotlights, pendants, rope lights and switches, by hand or through your agent.</li>
+        <li><strong>Place the lights</strong> and group spots, pendants, wall lights and rope lights by switch.</li>
         <li><strong>Check the layout</strong> for spacing, wall clearance, cabinetry, shadow gaps and shadows cast by joinery.</li>
         <li><strong>Export the schedule</strong> as CSV, JSON and SVG, with every light's tag and coordinates for the installer.</li>
       </ol>
     </section>
 
     <section class="sheet limits" aria-labelledby="limits-title">
-      <h2 id="limits-title">What it won't claim</h2>
+      <h2 id="limits-title">What the model can tell you</h2>
       <dl>
         <div>
           <dt>It does not simulate lux.</dt>
@@ -188,16 +197,16 @@
       </dl>
     </section>
 
-    <section class="sheet install" aria-labelledby="install-title">
+    <section class="sheet install" id="install" aria-labelledby="install-title">
       <h2 id="install-title">Run it on your own computer</h2>
       <p>Home Twin is a local web app. The server listens only on your machine, and your model stays a file you own.</p>
 <pre><code>git clone https://github.com/arogan178/home-twin
 cd home-twin
 npm --prefix ui ci &amp;&amp; npm --prefix ui run build
 uv sync --extra dev
-uv run python scripts/create_sample_ifc.py --force
-uv run home-twin-ui --model model/house.ifc</code></pre>
-      <p class="small">Needs Python 3.11 or newer, Node.js 22.12 or newer, and uv. Point your agent at <code>uv run home-twin-mcp --model model/house.ifc</code>.</p>
+uv run python scripts/build_demo_model.py build/demo-project
+uv run home-twin-ui --model build/demo-project/model/draft.ifc</code></pre>
+      <p class="small">Needs Python 3.11 or newer, Node.js 22.12 or newer, and uv. Point your agent at <code>uv run home-twin-mcp --model build/demo-project/model/draft.ifc</code>.</p>
     </section>
   </main>
 

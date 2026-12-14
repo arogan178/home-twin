@@ -48,7 +48,7 @@
 .room-context h1 {
   overflow: hidden;
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -172,7 +172,8 @@
   min-height: 48px;
   padding: 6px var(--space-3);
   border-bottom: 1px solid var(--border);
-  background: var(--surface-1);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-sm);
   container: toolbar / inline-size;
 }
 
@@ -273,7 +274,7 @@
 }
 
 /* Labels fold into icons as the toolbar narrows. They stay the accessible name. */
-@container toolbar (max-width: 860px) {
+@container toolbar (max-width: 965px) {
   .tool-group--add .tool-label {
     position: absolute;
     width: 1px;
@@ -288,7 +289,7 @@
   }
 }
 
-@container toolbar (max-width: 960px) {
+@container toolbar (max-width: 1060px) {
   .tool-group--layout .tool-label {
     position: absolute;
     width: 1px;

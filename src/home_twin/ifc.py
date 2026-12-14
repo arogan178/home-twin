@@ -35,6 +35,7 @@ from home_twin.fixtures import (
     PlannedRopeLight,
     PlannedSensor,
     PlannedSpotlight,
+    PlannedWallLight,
     PlannedWallSwitch,
     RoomLightingDesign,
     RopeLightFixture,
@@ -44,6 +45,8 @@ from home_twin.fixtures import (
     SensorKind,
     SensorSpec,
     SpotlightSpec,
+    WallLightFixture,
+    WallLightSpec,
     WallSwitch,
     WallSwitchFace,
     WallSwitchKind,
@@ -1191,6 +1194,40 @@ class IfcRepository:
         )
 
     @staticmethod
+    def _wall_light_from_model(
+        model: ifcopenshell.file,
+        fixture: ifcopenshell.entity_instance,
+    ) -> WallLightFixture:
+        properties = IfcRepository._flatten_properties(fixture)
+        pset = "Pset_HomeTwinLighting."
+        container = element_util.get_container(fixture)
+        room_id = _entity_guid(container) if container is not None and container.is_a("IfcSpace") else str(
+            properties.get(f"{pset}RoomId") or ""
+        )
+        spec = WallLightSpec(
+            model=str(properties.get(f"{pset}Model") or "") or None,
+            lumens=float(properties[f"{pset}Lumens"]) if properties.get(f"{pset}Lumens") is not None else None,
+            cct_kelvin=int(properties[f"{pset}CCTKelvin"])
+            if properties.get(f"{pset}CCTKelvin") is not None
+            else None,
+            cri=float(properties[f"{pset}CRI"]) if properties.get(f"{pset}CRI") is not None else None,
+            dimmable=bool(properties.get(f"{pset}Dimmable", True)),
+            projection_mm=float(properties.get(f"{pset}ProjectionMm") or 150),
+            head_diameter_mm=float(properties.get(f"{pset}HeadDiameterMm") or 70),
+            backplate_diameter_mm=float(properties.get(f"{pset}BackplateDiameterMm") or 110),
+        )
+        return WallLightFixture(
+            _entity_guid(fixture),
+            str(fixture.Tag or fixture.Name or _entity_guid(fixture)),
+            room_id,
+            IfcRepository._placement_point(model, fixture),
+            float(properties.get(f"{pset}FacingBearingDeg") or 0),
+            spec,
+            str(properties.get(f"{pset}SwitchingGroup") or "MAIN"),
+            _split_notes(properties.get(f"{pset}Notes")),
+        )
+
+    @staticmethod
     def _serialise_path(path: tuple[Point3D, ...]) -> str:
         return ";".join(f"{point.x:.6f},{point.y:.6f},{point.z:.6f}" for point in path)
 
@@ -1250,6 +1287,8 @@ class IfcRepository:
             return cls._fixture_from_model(model, fixture)
         if kind == "pendant_bulb":
             return cls._pendant_from_model(model, fixture)
+        if kind == "wall_light":
+            return cls._wall_light_from_model(model, fixture)
         if kind == "rope_light":
             return cls._rope_from_model(model, fixture)
         raise ValueError(f"Unsupported Home Twin fixture kind {kind!r}")
@@ -1258,7 +1297,7 @@ class IfcRepository:
         luminaires: list[InstalledLuminaire] = []
         for fixture in self.model.by_type("IfcLightFixture"):
             kind = self._flatten_properties(fixture).get("Pset_HomeTwinLighting.FixtureKind")
-            if kind not in {"recessed_spotlight", "pendant_bulb", "rope_light"}:
+            if kind not in {"recessed_spotlight", "pendant_bulb", "wall_light", "rope_light"}:
                 continue
             parsed = self._luminaire_from_model(self.model, fixture)
             if parsed.room_id == room_id:
@@ -1408,6 +1447,25 @@ class IfcRepository:
             "Notes": _join_notes(planned.notes),
         }
 
+    @staticmethod
+    def _wall_light_properties(planned: PlannedWallLight) -> dict[str, Any]:
+        spec = planned.spec
+        return {
+            "FixtureKind": "wall_light",
+            "Model": spec.model or "",
+            "Lumens": spec.lumens,
+            "CCTKelvin": spec.cct_kelvin,
+            "CRI": spec.cri,
+            "Dimmable": spec.dimmable,
+            "SwitchingGroup": planned.switching_group,
+            "ProjectionMm": spec.projection_mm,
+            "HeadDiameterMm": spec.head_diameter_mm,
+            "BackplateDiameterMm": spec.backplate_diameter_mm,
+            "FacingBearingDeg": planned.facing_bearing_deg,
+            "RoomId": planned.room_id,
+            "Notes": _join_notes(planned.notes),
+        }
+
     @classmethod
     def _rope_properties(cls, planned: PlannedRopeLight) -> dict[str, Any]:
         spec = planned.spec
@@ -1506,6 +1564,32 @@ class IfcRepository:
             )
             items.append(builder.sphere(radius=shade_radius, center=(x, y, centre)))
         return builder.get_representation(cls._body_context(model), items)
+
+    @classmethod
+    def _wall_light_representation(
+        cls,
+        model: ifcopenshell.file,
+        spec: WallLightSpec,
+    ) -> ifcopenshell.entity_instance:
+        """Backplate disc on the wall and a head sphere at the projection, along local -Z."""
+
+        factor = unit_util.calculate_unit_scale(model) * 1000
+        builder = ShapeBuilder(model)
+        plate_depth = min(15.0, spec.projection_mm / 2) / factor
+        plate = builder.extrude(
+            builder.circle(center=(0, 0), radius=spec.backplate_diameter_mm / 2 / factor),
+            magnitude=plate_depth,
+            position=(0, 0, -plate_depth),
+        )
+        head_radius = spec.head_diameter_mm / 2 / factor
+        projection = spec.projection_mm / factor
+        arm_radius = max(1.5 / factor, head_radius * 0.12)
+        arm = builder.create_swept_disk_solid(
+            builder.polyline(((0, 0, -plate_depth), (0, 0, -max(projection - head_radius, plate_depth)))),
+            arm_radius,
+        )
+        head = builder.sphere(radius=head_radius, center=(0, 0, -projection))
+        return builder.get_representation(cls._body_context(model), [plate, arm, head])
 
     @classmethod
     def _rope_representation(
@@ -1636,7 +1720,7 @@ class IfcRepository:
     def _create_luminaire(
         cls,
         model: ifcopenshell.file,
-        planned: PlannedSpotlight | PlannedPendant | PlannedRopeLight,
+        planned: PlannedSpotlight | PlannedPendant | PlannedWallLight | PlannedRopeLight,
     ) -> ifcopenshell.entity_instance:
         if isinstance(planned, PlannedSpotlight):
             return cls._create_fixture(model, planned)
@@ -1655,10 +1739,18 @@ class IfcRepository:
             representation = cls._pendant_representation(model, planned.spec)
             point = planned.point
             properties = cls._pendant_properties(planned)
+            direction = Vector3D(0, 0, -1)
+        elif isinstance(planned, PlannedWallLight):
+            representation = cls._wall_light_representation(model, planned.spec)
+            point = planned.point
+            properties = cls._wall_light_properties(planned)
+            bearing = math.radians(planned.facing_bearing_deg)
+            direction = Vector3D(math.sin(bearing), math.cos(bearing), 0)
         else:
             representation = cls._rope_representation(model, planned.path, planned.spec)
             point = planned.path[0]
             properties = cls._rope_properties(planned)
+            direction = Vector3D(0, 0, -1)
         ifcopenshell.api.run(
             "geometry.assign_representation",
             model,
@@ -1669,7 +1761,7 @@ class IfcRepository:
             "geometry.edit_object_placement",
             model,
             product=fixture,
-            matrix=cls._placement_matrix(point, Vector3D(0, 0, -1)),
+            matrix=cls._placement_matrix(point, direction),
             is_si=True,
         )
         ifcopenshell.api.run("spatial.assign_container", model, products=[fixture], relating_structure=room)
@@ -1682,7 +1774,7 @@ class IfcRepository:
         cls,
         model: ifcopenshell.file,
         fixture: ifcopenshell.entity_instance,
-        planned: PlannedSpotlight | PlannedPendant | PlannedRopeLight,
+        planned: PlannedSpotlight | PlannedPendant | PlannedWallLight | PlannedRopeLight,
     ) -> None:
         if isinstance(planned, PlannedSpotlight):
             cls._update_fixture_entity(model, fixture, planned)
@@ -1696,16 +1788,24 @@ class IfcRepository:
             representation = cls._pendant_representation(model, planned.spec)
             point = planned.point
             properties = cls._pendant_properties(planned)
+            direction = Vector3D(0, 0, -1)
+        elif isinstance(planned, PlannedWallLight):
+            representation = cls._wall_light_representation(model, planned.spec)
+            point = planned.point
+            properties = cls._wall_light_properties(planned)
+            bearing = math.radians(planned.facing_bearing_deg)
+            direction = Vector3D(math.sin(bearing), math.cos(bearing), 0)
         else:
             representation = cls._rope_representation(model, planned.path, planned.spec)
             point = planned.path[0]
             properties = cls._rope_properties(planned)
+            direction = Vector3D(0, 0, -1)
         cls._replace_representation(model, fixture, representation)
         ifcopenshell.api.run(
             "geometry.edit_object_placement",
             model,
             product=fixture,
-            matrix=cls._placement_matrix(point, Vector3D(0, 0, -1)),
+            matrix=cls._placement_matrix(point, direction),
             is_si=True,
         )
         ifcopenshell.api.run("spatial.assign_container", model, products=[fixture], relating_structure=room)
@@ -2075,6 +2175,7 @@ class IfcRepository:
             if properties.get("Pset_HomeTwinLighting.FixtureKind") not in {
                 "recessed_spotlight",
                 "pendant_bulb",
+                "wall_light",
                 "rope_light",
             }:
                 continue
@@ -2148,9 +2249,9 @@ class IfcRepository:
 
     @staticmethod
     def _as_planned_luminaire(
-        item: InstalledLuminaire | PlannedSpotlight | PlannedPendant | PlannedRopeLight,
-    ) -> PlannedSpotlight | PlannedPendant | PlannedRopeLight:
-        if isinstance(item, (PlannedSpotlight, PlannedPendant, PlannedRopeLight)):
+        item: InstalledLuminaire | PlannedSpotlight | PlannedPendant | PlannedWallLight | PlannedRopeLight,
+    ) -> PlannedSpotlight | PlannedPendant | PlannedWallLight | PlannedRopeLight:
+        if isinstance(item, (PlannedSpotlight, PlannedPendant, PlannedWallLight, PlannedRopeLight)):
             return item
         if isinstance(item, LightFixture):
             return PlannedSpotlight(
@@ -2164,6 +2265,16 @@ class IfcRepository:
             )
         if isinstance(item, PendantFixture):
             return PlannedPendant(item.tag, item.room_id, item.point, item.spec, item.switching_group, item.notes)
+        if isinstance(item, WallLightFixture):
+            return PlannedWallLight(
+                item.tag,
+                item.room_id,
+                item.point,
+                item.facing_bearing_deg,
+                item.spec,
+                item.switching_group,
+                item.notes,
+            )
         return PlannedRopeLight(item.tag, item.room_id, item.path, item.spec, item.switching_group, item.notes)
 
     @staticmethod
@@ -2186,7 +2297,7 @@ class IfcRepository:
     def _verify_luminaire(
         cls,
         parsed: InstalledLuminaire,
-        planned: PlannedSpotlight | PlannedPendant | PlannedRopeLight,
+        planned: PlannedSpotlight | PlannedPendant | PlannedWallLight | PlannedRopeLight,
     ) -> None:
         if isinstance(planned, PlannedSpotlight):
             if not isinstance(parsed, LightFixture):
@@ -2198,6 +2309,15 @@ class IfcRepository:
                 raise ValueError("Saved luminaire kind does not match the request")
             if distance_mm(parsed.point, planned.point) > 0.01 or parsed.spec != planned.spec:
                 raise ValueError("Saved pendant geometry or properties do not match the request")
+        elif isinstance(planned, PlannedWallLight):
+            if not isinstance(parsed, WallLightFixture):
+                raise ValueError("Saved luminaire kind does not match the request")
+            if (
+                distance_mm(parsed.point, planned.point) > 0.01
+                or abs(parsed.facing_bearing_deg - planned.facing_bearing_deg) > 0.01
+                or parsed.spec != planned.spec
+            ):
+                raise ValueError("Saved wall-light geometry or properties do not match the request")
         else:
             if not isinstance(parsed, RopeLightFixture):
                 raise ValueError("Saved luminaire kind does not match the request")
@@ -2473,7 +2593,7 @@ class IfcRepository:
 
         context = self.get_room_context(design.room_id)
         wall_lookup = {wall.wall_id: wall for wall in context.walls}
-        planned_luminaires: dict[str, PlannedSpotlight | PlannedPendant | PlannedRopeLight] = {}
+        planned_luminaires: dict[str, PlannedSpotlight | PlannedPendant | PlannedWallLight | PlannedRopeLight] = {}
         planned_switches: dict[str, tuple[PlannedWallSwitch, Point3D]] = {}
         planned_sensors: dict[str, PlannedSensor] = {}
 
@@ -2569,6 +2689,7 @@ class IfcRepository:
                 if properties.get("Pset_HomeTwinLighting.FixtureKind") not in {
                     "recessed_spotlight",
                     "pendant_bulb",
+                    "wall_light",
                     "rope_light",
                 }:
                     continue
@@ -2620,12 +2741,13 @@ class IfcRepository:
                 (self._luminaire_from_model(model, fixture).tag, type(self._luminaire_from_model(model, fixture)))
                 for fixture in model.by_type("IfcLightFixture")
                 if self._flatten_properties(fixture).get("Pset_HomeTwinLighting.FixtureKind")
-                in {"recessed_spotlight", "pendant_bulb", "rope_light"}
+                in {"recessed_spotlight", "pendant_bulb", "wall_light", "rope_light"}
                 and self._luminaire_from_model(model, fixture).room_id == design.room_id
             }
             persisted_types = {
                 PlannedSpotlight: LightFixture,
                 PlannedPendant: PendantFixture,
+                PlannedWallLight: WallLightFixture,
                 PlannedRopeLight: RopeLightFixture,
             }
             expected_lights = {

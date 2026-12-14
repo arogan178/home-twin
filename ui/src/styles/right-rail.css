@@ -237,3 +237,11 @@
   background: var(--surface-sunken);
   font-family: var(--font-mono);
 }
+
+.wall-note {
+  margin: 0 var(--space-4) var(--space-3);
+  padding: var(--space-3);
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  line-height: 1.5;
+}

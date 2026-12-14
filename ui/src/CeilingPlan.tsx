@@ -78,7 +78,7 @@ type CeilingPlanProps = {
   readonly onSelect: (tags: ReadonlySet<FixtureTag>) => void;
   readonly onMove: (moves: ReadonlyArray<{ readonly tag: FixtureTag; readonly point: Point }>) => void;
   /** A Spot or Pendant dropped from the toolbar, at a grid-snapped plan point. */
-  readonly onDropFixture?: (kind: "recessed_spotlight" | "pendant_bulb", at: Vec2) => void;
+  readonly onDropFixture?: (kind: "recessed_spotlight" | "pendant_bulb" | "wall_light", at: Vec2) => void;
   readonly illuminance?: RenderableLightSurface | null;
   readonly showCoverage?: boolean;
   readonly showLightRendering?: boolean;
@@ -205,6 +205,7 @@ function keySelection(current: ReadonlySet<FixtureTag>, tag: FixtureTag, additiv
 const KIND_NAME: Record<Fixture["kind"], string> = {
   recessed_spotlight: "spotlight",
   pendant_bulb: "pendant",
+  wall_light: "wall light",
   rope_light: "rope light",
 };
 
@@ -596,6 +597,12 @@ export function CeilingPlan({
         .sort((a, b) => Number(selectedTags.has(b.tag)) - Number(selectedTags.has(a.tag)))
         .map((fixture) => beside(fixture.tag, fixture.point.x, screenY(fixture.point.y), markRadius(fixture))),
       ...fixtures.flatMap((fixture) => {
+        if (fixture.kind === "wall_light") {
+          const angle = fixture.facing_bearing_deg * Math.PI / 180;
+          const x = fixture.point.x + fixture.spec.projection_mm * Math.sin(angle);
+          const y = fixture.point.y + fixture.spec.projection_mm * Math.cos(angle);
+          return [beside(fixture.tag, x, screenY(y), Math.max(fixture.spec.head_diameter_mm / 2, 5 * px))];
+        }
         if (fixture.kind !== "rope_light" || fixture.path[0] === undefined) return [];
         const start = fixture.path[0];
         return [beside(fixture.tag, start.x, screenY(start.y), Math.max(fixture.spec.diameter_mm, 34) / 2)];
@@ -665,7 +672,7 @@ export function CeilingPlan({
       }}
       onDrop={(event) => {
         const kind = event.dataTransfer.getData(PLAN_DROP_TYPE);
-        if (onDropFixture === undefined || (kind !== "recessed_spotlight" && kind !== "pendant_bulb")) return;
+        if (onDropFixture === undefined || (kind !== "recessed_spotlight" && kind !== "pendant_bulb" && kind !== "wall_light")) return;
         event.preventDefault();
         const at = planPoint(event);
         if (at !== null) onDropFixture(kind, snapToGridMm(at, snapMm));
@@ -1028,6 +1035,21 @@ export function CeilingPlan({
       {fixtures.map((fixture) => {
         const selected = selectedTags.has(fixture.tag);
         const name = `${fixture.tag}, ${KIND_NAME[fixture.kind]}`;
+        if (fixture.kind === "wall_light") {
+          const reach = fixture.spec.projection_mm;
+          const radius = Math.max(fixture.spec.head_diameter_mm / 2, 5 * px);
+          return (
+            <g key={fixture.tag} className={selected ? "fixture fixture--selected plan-mark" : "fixture plan-mark"}
+              transform={`translate(${fixture.point.x} ${screenY(fixture.point.y)}) rotate(${fixture.facing_bearing_deg})`}
+              role="button" tabIndex={0} aria-label={name} aria-pressed={selected}
+              onPointerDown={(event) => { event.stopPropagation(); onSelect(new Set([fixture.tag])); }}
+              onKeyDown={onActivate((additive) => onSelect(keySelection(selectedTags, fixture.tag, additive)))}>
+              <path d={`M ${-fixture.spec.backplate_diameter_mm / 2} 0 h ${fixture.spec.backplate_diameter_mm} M 0 0 V ${-reach}`} className="fixture-cross" />
+              <circle cy={-reach} r={radius} className="fixture-mark" />
+              <circle cy={-reach} r={radius + 7 * px} className="fixture-hit" />
+            </g>
+          );
+        }
         if (fixture.kind === "rope_light") {
           return (
             <g

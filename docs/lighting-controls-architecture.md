@@ -2,7 +2,7 @@
 
 ## Decision
 
-Home Twin models spotlights, pendant bulbs, and rope lights as typed
+Home Twin models spotlights, pendant bulbs, wall lights, and rope lights as typed
 IFC-backed luminaires. It models wall switches as separate physical devices and
 their one-to-many relationship through durable IFC-backed control groups.
 Whole-floor views compose committed IFC data with disposable room drafts.
@@ -46,6 +46,9 @@ The domain uses a discriminated luminaire union:
   depth, direction, and spotlight specification;
 - `pendant_bulb`: ceiling anchor, drop, canopy, bulb envelope, and source
   specification;
+- `wall_light`: backplate point on a wall face, the plan bearing it faces into
+  the room, projection, head and backplate envelope, and source specification;
+  it carries no distribution and gets no lux credit;
 - `rope_light`: two-or-more-point installation path, diameter, mounting mode,
   and linear-source specification.
 
@@ -62,6 +65,7 @@ IFC mappings are:
 | --- | --- |
 | Recessed spotlight | `IfcLightFixture`, existing `FixtureKind=recessed_spotlight` convention and cylinder representation |
 | Pendant bulb | `IfcLightFixture`, pendant properties and canopy/cable/bulb representation |
+| Wall light | `IfcLightFixture`, `LIGHTEMITTINGDIODE`, room containment, `FixtureKind=wall_light` plus facing bearing, backplate disc, arm and head representation |
 | Rope light | `IfcLightFixture`, path properties and path-following physical representation |
 | Wall switch | `IfcSwitchingDevice` with a schema-supported switch predefined type, room containment, and Home Twin switch properties |
 | Control group | `IfcGroup` plus `IfcRelAssignsToGroup`; members use GlobalIds |
@@ -73,7 +77,8 @@ one transaction rather than replacing the IFC once per device.
 
 Validation dispatches by physical type. Spotlight cut-out and spacing rules do
 not apply to a pendant or rope. A pendant validates its ceiling anchor, drop,
-and physical envelope. A rope validates its path and mounting plane. A switch
+and physical envelope. A wall light validates that its backplate lies within
+30 mm of a wall face and between floor and ceiling. A rope validates its path and mounting plane. A switch
 validates its host wall, offset, height, plate bounds, and opening clearance.
 Control membership validates existing GlobalIds and deliberate fan-out.
 

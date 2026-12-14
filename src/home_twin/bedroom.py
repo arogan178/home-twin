@@ -41,6 +41,8 @@ BedroomRole = Literal[
     "air_conditioner",
     "mirror",
     "bench",
+    "wall_panel",
+    "curtain",
 ]
 
 _ROLES = frozenset(BedroomRole.__args__)
@@ -72,6 +74,11 @@ _IFC_TYPE = {
     "air_conditioner": ("IfcUnitaryEquipment", "SPLITSYSTEM"),
     "mirror": ("IfcFurniture", "USERDEFINED"),
     "bench": ("IfcFurniture", "USERDEFINED"),
+    # A timber board fixed to a wall or a carcass end, and a drape.
+    # Both are furnishings here, not wall coverings or shading devices: neither
+    # changes the wall, and the stack is where the fabric rests when open.
+    "wall_panel": ("IfcFurniture", "USERDEFINED"),
+    "curtain": ("IfcFurniture", "USERDEFINED"),
 }
 PSET = "Pset_HomeTwinBedroom"
 
@@ -79,7 +86,13 @@ PSET = "Pset_HomeTwinBedroom"
 # the bed's own depth: the mattress is ``depth_mm`` less this.
 HEADBOARD_MM = 80.0
 BED_BASE_MM = 250.0
+OTTOMAN_BASE_MM = 350.0
 BED_MATTRESS_MM = 200.0
+
+
+PANEL_MM = 18.0
+# Rail centre to the underside of the shelf above it: a hanger's hook goes over the rail.
+RAIL_HOOK_CLEARANCE_MM = 60.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +111,8 @@ class WardrobeBay:
     rail_heights_mm: tuple[float, ...] = ()
     drawer_heights_mm: tuple[float, ...] = ()
     """Top face of each drawer front, above the run's base."""
+    drawer_base_mm: float = 0.0
+    """Underside of the lowest drawer front, above the run's base; non-zero for an apron drawer over a knee hole."""
     role: str | None = None
     """What the bay is for, such as ``long_hang`` or ``shoes``; a label, not a rule."""
     divider_height_mm: float | None = None
@@ -109,6 +124,10 @@ class WardrobeBay:
     """
 
     def __post_init__(self) -> None:
+        for rail in self.rail_heights_mm:
+            for shelf in self.shelf_heights_mm:
+                if rail < shelf and shelf - PANEL_MM - rail < RAIL_HOOK_CLEARANCE_MM:
+                    raise ValueError("A hanger hook needs room between a rail and the shelf above it")
         if not isfinite(self.start_mm) or self.start_mm < 0:
             raise ValueError("A bay starts at or after the run's end")
         if not isfinite(self.width_mm) or self.width_mm <= 0:
@@ -116,6 +135,12 @@ class WardrobeBay:
         for height in self.heights:
             if not isfinite(height) or height <= 0:
                 raise ValueError("A board must sit above the run's base")
+        if not isfinite(self.drawer_base_mm) or self.drawer_base_mm < 0:
+            raise ValueError("A drawer base cannot sit below the run's base")
+        if self.drawer_base_mm and not self.drawer_heights_mm:
+            raise ValueError("A drawer base needs a drawer above it")
+        if self.drawer_heights_mm and self.drawer_base_mm >= min(self.drawer_heights_mm) - PANEL_MM:
+            raise ValueError("A drawer base must sit below its lowest drawer")
         if self.divider_height_mm is not None and (
             not isfinite(self.divider_height_mm) or self.divider_height_mm <= 0
         ):
@@ -144,6 +169,8 @@ class BedroomFurniture:
     """A material name such as ``walnut_veneer``; a display and specification hint."""
     wall_mounted: bool = False
     """Carried on the wall rather than standing on the floor: a floating unit."""
+    storage_base: bool = False
+    """A lift-up ottoman storage base under a bed mattress (350 mm box, ~300 mm clear inside)."""
     outline_mm: tuple[Point2D, ...] = ()
     """Plan outline in the building frame, for joinery scribed to an out-of-square wall."""
 
@@ -155,6 +182,11 @@ class BedroomFurniture:
     """Vertical divisions of a wardrobe run, each with its own fit-out."""
     plinth_height_mm: float = 0.0
     """A recessed plinth under the carcass, so the run reads as built in rather than stood on the floor."""
+    head_infill_mm: float = 0.0
+    """A recessed infill between the carcass top and the ceiling: the plinth's twin, scribed on site.
+
+    The carcass, its boards and its fronts stop this far below the unit's top.
+    """
     front: str | None = None
     """How the run closes, such as ``sliding_walnut`` or ``tambour``; recorded, not drawn.
 
@@ -193,6 +225,8 @@ class BedroomFurniture:
             raise ValueError("Bedroom furniture geometry must be finite and positive")
         if self.role == "bed" and self.depth_mm <= HEADBOARD_MM + BED_BASE_MM:
             raise ValueError("A bed must be longer than its own headboard and base")
+        if self.storage_base and self.role != "bed":
+            raise ValueError("Only a bed carries a lift-up storage base")
         if self.role == "stool" and self.width_mm != self.depth_mm:
             raise ValueError("A stool is round, so its width and depth are its diameter")
         if self.wall_mounted and self.role == "wardrobe":
@@ -205,11 +239,14 @@ class BedroomFurniture:
             raise ValueError("Only a wardrobe or a vanity carries a shelf, rail and drawer fit-out")
         if self.bays and (self.shelf_heights_mm or self.rail_heights_mm):
             raise ValueError("A run states its bays or one fit-out for the whole run, not both")
+        if min(self.plinth_height_mm, self.head_infill_mm) < 0 or (
+            self.plinth_height_mm + self.head_infill_mm >= self.height_mm
+        ):
+            raise ValueError("A plinth and a head infill are shorter than the run between them")
+        carcass_mm = self.height_mm - self.plinth_height_mm - self.head_infill_mm
         for height in (*self.shelf_heights_mm, *self.rail_heights_mm, *(h for b in self.bays for h in b.heights)):
-            if not isfinite(height) or not 0 < height <= self.height_mm:
+            if not isfinite(height) or not 0 < height <= carcass_mm:
                 raise ValueError("A shelf or rail must sit inside the unit it belongs to")
-        if not 0 <= self.plinth_height_mm < self.height_mm:
-            raise ValueError("A plinth is shorter than the run standing on it")
         for index, bay in enumerate(self.bays):
             if index and bay.start_mm + 1e-6 < self.bays[index - 1].start_mm + self.bays[index - 1].width_mm:
                 raise ValueError("Bays run along the carcass in order and cannot overlap")
@@ -277,7 +314,6 @@ def _extruded_outline(model, item: BedroomFurniture, unit_mm: float):
 
 
 # Carcass boards, and the gap a rail keeps off the back so a hanger clears it.
-PANEL_MM = 18.0
 RAIL_DIAMETER_MM = 30.0
 RAIL_SETBACK_MM = 60.0
 # How far a recessed plinth sits behind the face above it.
@@ -393,7 +429,7 @@ def _rail(
 
 
 def _carcass_sides(
-    model, item: BedroomFurniture, unit_mm: float, base: float = 0.0
+    model, item: BedroomFurniture, unit_mm: float, base: float = 0.0, top: float | None = None
 ) -> list[ifcopenshell.entity_instance]:
     """A board on every outline edge but the one the fronts would have closed.
 
@@ -433,7 +469,10 @@ def _carcass_sides(
         position = model.createIfcAxis2Placement3D(model.createIfcCartesianPoint((0.0, 0.0, base / unit_mm)))
         solids.append(
             model.createIfcExtrudedAreaSolid(
-                profile, position, model.createIfcDirection((0.0, 0.0, 1.0)), (item.height_mm - base) / unit_mm
+                profile,
+                position,
+                model.createIfcDirection((0.0, 0.0, 1.0)),
+                ((item.height_mm if top is None else top) - base) / unit_mm,
             )
         )
     return solids
@@ -545,17 +584,21 @@ def _open_wardrobe(model, item: BedroomFurniture, unit_mm: float) -> list[ifcope
     along_y = (max(ys) - min(ys)) >= (max(xs) - min(xs))
     origin = min(ys) if along_y else min(xs)
     base = item.plinth_height_mm
+    top = item.height_mm - item.head_infill_mm
 
     inner = _offset_polygon(item.outline_mm, PANEL_MM)
+    recessed = _offset_polygon(item.outline_mm, PLINTH_SETBACK_MM)
     solids: list[ifcopenshell.entity_instance] = []
     if base:
         # Set back so the run reads as built in rather than stood on the floor.
-        solids.append(_panel(model, item, _offset_polygon(item.outline_mm, PLINTH_SETBACK_MM), 0.0, base, unit_mm))
-    solids += _carcass_sides(model, item, unit_mm, base)
+        solids.append(_panel(model, item, recessed, 0.0, base, unit_mm))
+    if item.head_infill_mm:
+        solids.append(_panel(model, item, recessed, top, item.head_infill_mm, unit_mm))
+    solids += _carcass_sides(model, item, unit_mm, base, top)
     solids.append(_panel(model, item, inner, base, PANEL_MM, unit_mm))
 
     bays = item.fit_out
-    full_height = item.height_mm - base
+    full_height = top - base
     for height, low, high in _board_spans(bays, origin, full_height):
         solids.append(
             _panel(model, item, _slice_outline(inner, along_y, low, high), base + height - PANEL_MM, PANEL_MM, unit_mm)
@@ -581,7 +624,7 @@ def _open_wardrobe(model, item: BedroomFurniture, unit_mm: float) -> list[ifcope
             )
         for height in bay.rail_heights_mm:
             solids.append(_rail(model, item, inner, along_y, low, high, base + height, unit_mm))
-        previous = 0.0
+        previous = bay.drawer_base_mm
         for height in bay.drawer_heights_mm:
             solids.append(_drawer_front(model, item, slice_outline, base + previous, base + height - PANEL_MM, unit_mm))
             previous = height
@@ -600,7 +643,8 @@ def _items(model: ifcopenshell.file, item: BedroomFurniture, unit_mm: float) -> 
         return [_extruded_outline(model, item, unit_mm)]
     if item.role == "bed":
         # The mattress is the remainder once the headboard has taken its depth,
-        # and it is inset so the base reads as a platform under it.
+        # and it is inset so the base reads as a platform or ottoman box under it.
+        base_height = OTTOMAN_BASE_MM if item.storage_base else BED_BASE_MM
         mattress_depth = d - HEADBOARD_MM
         mattress_y = -HEADBOARD_MM / 2
         # Two pillows at the head. A bed without them renders as a mattress on a
@@ -610,8 +654,8 @@ def _items(model: ifcopenshell.file, item: BedroomFurniture, unit_mm: float) -> 
         pillow_y = head_y - pillow_d / 2 - 60
         return [
             box(w, HEADBOARD_MM, h, 0, (d - HEADBOARD_MM) / 2, 0, 12),
-            box(w, mattress_depth, BED_BASE_MM, 0, mattress_y, 0),
-            box(w - 60, mattress_depth - 60, BED_MATTRESS_MM, 0, mattress_y, BED_BASE_MM, 45),
+            box(w, mattress_depth, base_height, 0, mattress_y, 0),
+            box(w - 60, mattress_depth - 60, BED_MATTRESS_MM, 0, mattress_y, base_height, 45),
             # Two courses per pillow, the upper one inset. A rounded box only
             # rounds its plan corners, so one course renders as a slab with
             # sharp top edges: it reads as a block, not as bedding.
@@ -625,7 +669,7 @@ def _items(model: ifcopenshell.file, item: BedroomFurniture, unit_mm: float) -> 
                         pillow_h * 0.55,
                         side * (pillow_w / 2 + 20),
                         pillow_y,
-                        BED_BASE_MM + BED_MATTRESS_MM,
+                        base_height + BED_MATTRESS_MM,
                         90,
                     ),
                     box(
@@ -634,7 +678,7 @@ def _items(model: ifcopenshell.file, item: BedroomFurniture, unit_mm: float) -> 
                         pillow_h * 0.45,
                         side * (pillow_w / 2 + 20),
                         pillow_y,
-                        BED_BASE_MM + BED_MATTRESS_MM + pillow_h * 0.55,
+                        base_height + BED_MATTRESS_MM + pillow_h * 0.55,
                         120,
                     ),
                 )
@@ -665,7 +709,8 @@ def _items(model: ifcopenshell.file, item: BedroomFurniture, unit_mm: float) -> 
         # makes a split unit read as one rather than as a box on the wall.
         return [box(w, d, h - 40, 0, 0, 40, 14), box(w - 40, d - 45, 40, 0, -22, 0, 8)]
     if item.role == "bedside_table":
-        return [box(w, d, h, 0, 0, 0, 6), box(w - 80, 14, 18, 0, -(d - 14) / 2, h - 40)]
+        pulls = (h - 40, h / 2 - 20) if h >= 260 else (h - 40,)
+        return [box(w, d, h, 0, 0, 0, 6), *(box(w - 80, 14, 18, 0, -(d - 14) / 2, z) for z in pulls)]
     if item.role == "stool":
         # An upholstered drum on a recessed base, so it reads as a seat rather
         # than a bollard and sits in the same shadow-gap language as the joinery.
@@ -694,6 +739,8 @@ def _bay_text(bays: tuple[WardrobeBay, ...]) -> str:
         ):
             if heights:
                 fields.append(f"{key}={','.join(f'{h:g}' for h in heights)}")
+        if bay.drawer_base_mm > 0:
+            fields.append(f"db={bay.drawer_base_mm:g}")
         if bay.divider_height_mm is not None:
             fields.append(f"v={bay.divider_height_mm:g}")
         parts.append("|".join(fields))
@@ -765,11 +812,13 @@ def author_bedroom_furniture(
                 "RotationDegrees": item.rotation_deg,
                 "Finish": item.finish,
                 "WallMounted": item.wall_mounted,
+                "StorageBase": item.storage_base or None,
                 "OutlineMm": ";".join(f"{p.x:g},{p.y:g}" for p in item.outline_mm) or None,
                 "ShelfHeightsMm": ";".join(f"{h:g}" for h in item.shelf_heights_mm) or None,
                 "RailHeightsMm": ";".join(f"{h:g}" for h in item.rail_heights_mm) or None,
                 "FrontBearingDeg": item.front_bearing_deg,
                 "PlinthHeightMm": item.plinth_height_mm or None,
+                "HeadInfillMm": item.head_infill_mm or None,
                 "Front": item.front,
                 "InteriorFinish": item.interior_finish,
                 "Supply": item.supply,

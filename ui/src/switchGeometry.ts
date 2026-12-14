@@ -111,7 +111,7 @@ export function findWallSwitchSeat(
   const candidates: Array<{ host_wall_id: string; offset_mm: number; distance: number }> = [];
   for (const wall of walls) {
     const length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
-    if (length < plateWidthMm) continue;
+    if (length < 2 * halfWidth) continue;
     let free: Array<readonly [number, number]> = [[halfWidth, length - halfWidth]];
     for (const opening of openings.filter((item) => item.host_wall_id === wall.wall_id)) {
       const offsets = [offsetAlongWall(opening.start, wall), offsetAlongWall(opening.end, wall)];

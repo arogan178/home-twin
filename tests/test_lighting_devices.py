@@ -20,11 +20,15 @@ from home_twin.fixtures import (
     PlannedPendant,
     PlannedRopeLight,
     PlannedSpotlight,
+    PlannedWallLight,
     PlannedWallSwitch,
     RoomLightingDesign,
     RopeLightSpec,
     SpotlightSpec,
+    WallLightFixture,
+    WallLightSpec,
 )
+from home_twin.geometry import distance as distance_mm
 from home_twin.lighting import validate_room_lighting, wall_switch_point
 from home_twin.model import HomeTwin, Point3D
 from home_twin.validation import LayoutRejected
@@ -528,3 +532,55 @@ def test_a_fitting_keeps_its_notes_through_ifc_save_and_reload(twin: HomeTwin) -
     saved = {item.tag: item for item in HomeTwin.open(twin.model_path).get_luminaires(room.id)}
     assert saved["PEN-N"].notes == ("A 450 mm opal globe, no selected product.", supply)
     assert saved["LED-N"].notes == ("Door-switched, not on the plate.", supply)
+
+
+def _wall_light_on_south_wall(twin: HomeTwin, tag: str = "RD-T", offset_mm: float = 0.0):
+    room = twin.get_rooms()[0]
+    context = twin.get_room_context(room.id)
+    wall = max(context.walls, key=lambda face: face.inward_normal.y)
+    length = ((wall.end.x - wall.start.x) ** 2 + (wall.end.y - wall.start.y) ** 2) ** 0.5
+    ux, uy = (wall.end.x - wall.start.x) / length, (wall.end.y - wall.start.y) / length
+    point = Point3D(
+        wall.start.x + ux * length / 2 + wall.inward_normal.x * offset_mm,
+        wall.start.y + uy * length / 2 + wall.inward_normal.y * offset_mm,
+        context.room.elevation_mm + 1050,
+    )
+    return room, context, wall, PlannedWallLight(tag, room.id, point, 0, WallLightSpec(), "READING", ("Own switch.",))
+
+
+def test_wall_light_survives_ifc_save_and_reload(twin: HomeTwin) -> None:
+    room, context, _, light = _wall_light_on_south_wall(twin)
+
+    assert light.emitter_point == Point3D(light.point.x, light.point.y + 150, light.point.z)
+    assert validate_room_lighting(RoomLightingDesign(room.id, (light,)), context, twin.constraints).valid
+
+    twin.apply_room_lighting_design(RoomLightingDesign(room.id, (light,)), expected_revision=twin.revision)
+
+    saved = next(item for item in HomeTwin.open(twin.model_path).get_luminaires(room.id) if item.tag == "RD-T")
+    assert isinstance(saved, WallLightFixture)
+    assert saved.kind == "wall_light"
+    assert distance_mm(saved.point, light.point) < 0.01
+    assert saved.facing_bearing_deg == 0
+    assert saved.spec == light.spec
+    assert saved.switching_group == "READING"
+    assert saved.notes == ("Own switch.",)
+
+
+def test_wall_light_off_the_wall_is_rejected(twin: HomeTwin) -> None:
+    room, context, _, light = _wall_light_on_south_wall(twin, offset_mm=200)
+
+    report = validate_room_lighting(RoomLightingDesign(room.id, (light,)), context, twin.constraints)
+
+    assert not report.valid
+    assert any(finding.code == "wall_light_off_wall" for finding in report.findings)
+
+
+def test_wall_light_envelope_is_checked_before_writing(twin: HomeTwin) -> None:
+    room, context, _, light = _wall_light_on_south_wall(twin)
+    revision = twin.revision
+    low = replace(light, point=replace(light.point, z=context.room.elevation_mm + 20))
+    design = RoomLightingDesign(room.id, (low,))
+    assert "wall_light_height_outside_wall" in {f.code for f in twin.validate_room_lighting_design(design).findings}
+    with pytest.raises(LayoutRejected):
+        twin.apply_room_lighting_design(design, expected_revision=revision)
+    assert HomeTwin.open(twin.model_path).revision == twin.revision == revision

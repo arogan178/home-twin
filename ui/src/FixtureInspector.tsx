@@ -185,6 +185,7 @@ export function FixtureInspector({
     switch (fixture.kind) {
       case "recessed_spotlight": onFixtureChange({ ...fixture, spec: { ...fixture.spec, model } }); break;
       case "pendant_bulb": onFixtureChange({ ...fixture, spec: { ...fixture.spec, model } }); break;
+      case "wall_light": onFixtureChange({ ...fixture, spec: { ...fixture.spec, model } }); break;
       case "rope_light": onFixtureChange({ ...fixture, spec: { ...fixture.spec, model } }); break;
     }
   };
@@ -192,6 +193,7 @@ export function FixtureInspector({
     switch (fixture.kind) {
       case "recessed_spotlight": onFixtureChange({ ...fixture, spec: { ...fixture.spec, lumens: value } }); break;
       case "pendant_bulb": onFixtureChange({ ...fixture, spec: { ...fixture.spec, lumens: value } }); break;
+      case "wall_light": onFixtureChange({ ...fixture, spec: { ...fixture.spec, lumens: value } }); break;
       case "rope_light": onFixtureChange({ ...fixture, spec: { ...fixture.spec, lumens_per_m: value } }); break;
     }
   };
@@ -199,6 +201,7 @@ export function FixtureInspector({
     switch (fixture.kind) {
       case "recessed_spotlight": onFixtureChange({ ...fixture, spec: { ...fixture.spec, cct_kelvin } }); break;
       case "pendant_bulb": onFixtureChange({ ...fixture, spec: { ...fixture.spec, cct_kelvin } }); break;
+      case "wall_light": onFixtureChange({ ...fixture, spec: { ...fixture.spec, cct_kelvin } }); break;
       case "rope_light": onFixtureChange({ ...fixture, spec: { ...fixture.spec, cct_kelvin } }); break;
     }
   };
@@ -218,7 +221,7 @@ export function FixtureInspector({
 
       {fixture.kind !== "rope_light" ? <section className="inspector-section">
         <div className="section-label">
-          <span>Installation point</span>
+          <span>{fixture.kind === "wall_light" ? "Backplate centre" : "Installation point"}</span>
           <small>Building coordinates</small>
         </div>
         <div className="coordinate-stack">
@@ -287,10 +290,16 @@ export function FixtureInspector({
             onChange={(cutout_diameter_mm) =>
               onFixtureChange({ ...fixture, spec: { ...fixture.spec, cutout_diameter_mm } })
             }
-          /> : fixture.kind === "pendant_bulb" ? <NumberField label="Drop" value={fixture.spec.drop_mm} suffix="mm" onChange={(drop_mm) => onFixtureChange({ ...fixture, spec: { ...fixture.spec, drop_mm } })} /> : <NumberField label="Diameter" value={fixture.spec.diameter_mm} suffix="mm" onChange={(diameter_mm) => onFixtureChange({ ...fixture, spec: { ...fixture.spec, diameter_mm } })} />}
+          /> : fixture.kind === "pendant_bulb" ? <NumberField label="Drop" value={fixture.spec.drop_mm} suffix="mm" onChange={(drop_mm) => onFixtureChange({ ...fixture, spec: { ...fixture.spec, drop_mm } })} /> : fixture.kind === "wall_light" ? <>
+            <NumberField label="Bearing" value={fixture.facing_bearing_deg} suffix="°" onChange={(facing_bearing_deg) => onFixtureChange({ ...fixture, facing_bearing_deg })} />
+            <NumberField label="Projection" value={fixture.spec.projection_mm} suffix="mm" onChange={(projection_mm) => onFixtureChange({ ...fixture, spec: { ...fixture.spec, projection_mm } })} />
+            <NumberField label="Head Ø" value={fixture.spec.head_diameter_mm} suffix="mm" onChange={(head_diameter_mm) => onFixtureChange({ ...fixture, spec: { ...fixture.spec, head_diameter_mm } })} />
+            <NumberField label="Backplate Ø" value={fixture.spec.backplate_diameter_mm} suffix="mm" onChange={(backplate_diameter_mm) => onFixtureChange({ ...fixture, spec: { ...fixture.spec, backplate_diameter_mm } })} />
+          </> : <NumberField label="Diameter" value={fixture.spec.diameter_mm} suffix="mm" onChange={(diameter_mm) => onFixtureChange({ ...fixture, spec: { ...fixture.spec, diameter_mm } })} />}
         </div>
       </section>
 
+      {fixture.kind === "wall_light" && <p className="wall-note">Bearing runs clockwise from plan north. Wall lights have no distribution data and are excluded from lux estimates.</p>}
       <section className="inspector-section">
         <label className="field">
           <span>Switching group</span>

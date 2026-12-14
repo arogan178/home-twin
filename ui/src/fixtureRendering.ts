@@ -276,3 +276,36 @@ export function addSwitch(
   parent.add(plate, rocker);
   return plate;
 }
+
+/** Backplate, arm and diffuser in the same building frame as the IFC fitting. */
+export function addWallLight(
+  parent: THREE.Object3D,
+  fixture: Extract<Fixture, { kind: "wall_light" }>,
+  active: boolean,
+  materials: FixtureMaterials,
+  track: Track,
+) {
+  const { point, spec } = fixture;
+  const mount = new THREE.Group();
+  mount.position.set(point.x * MM, point.y * MM, point.z * MM);
+  mount.rotation.z = -THREE.MathUtils.degToRad(fixture.facing_bearing_deg);
+  const reach = spec.projection_mm * MM;
+  const depth = Math.min(0.015, reach / 2);
+  const radius = spec.head_diameter_mm * MM / 2;
+  const disc = spec.backplate_diameter_mm * MM / 2;
+  const stem = Math.max(0.0015, radius * 0.12);
+  const plate = new THREE.Mesh(track(new THREE.CylinderGeometry(disc, disc, depth, 32)), materials.baffle);
+  plate.position.y = depth / 2;
+  const arm = new THREE.Mesh(track(new THREE.CylinderGeometry(stem, stem, reach, 12)), materials.baffle);
+  arm.position.y = reach / 2;
+  const diffuser = track(new THREE.MeshStandardMaterial({
+    color: 0xf1e8d9, emissive: 0xffc886, emissiveIntensity: active ? 1 : 0, roughness: 0.45,
+  }));
+  const head = new THREE.Mesh(track(new THREE.SphereGeometry(radius, 24, 16)), diffuser);
+  head.position.y = reach;
+  const handles = [plate, arm, head];
+  for (const handle of handles) handle.userData.tag = fixture.tag;
+  mount.add(...handles);
+  parent.add(mount);
+  return { handles, diffuser };
+}

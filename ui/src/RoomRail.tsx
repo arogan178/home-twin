@@ -1,15 +1,18 @@
 import { LayoutGrid, Ruler } from "lucide-react";
 
 import { orderedRooms, roomDisplayName, roomSequenceNumber } from "./roomOrder";
-import type { PlanScope, Room, RoomId } from "./types";
+import { FloorLocator } from "./FloorLocator";
+import type { PlanScope, Room, RoomId, WholePlan } from "./types";
 
 export function RoomRail({
+  plan,
   rooms,
   roomId,
   scope,
   onSelectWholeFloor,
   onSelectRoom,
 }: {
+  readonly plan?: WholePlan | null;
   readonly rooms: ReadonlyArray<Room>;
   readonly roomId: RoomId | null;
   readonly scope: PlanScope;
@@ -18,7 +21,8 @@ export function RoomRail({
 }) {
   return (
     <aside className="room-rail">
-      <h2 className="rail-heading">Rooms</h2>
+      {plan && <FloorLocator plan={plan} active={scope === "whole" ? null : roomId} onSelect={onSelectRoom} />}
+      <h2 className="rail-heading">Rooms <span>{rooms.length}</span></h2>
       <button
         type="button"
         className={scope === "whole" ? "room-button room-button--active" : "room-button"}

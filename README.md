@@ -1,6 +1,6 @@
 # Home Twin
 
-An AI-accessible, open-source digital twin for residential buildings.
+Plan residential lighting in 2D and 3D, check clearances, and export an installation schedule from one local IFC model.
 
 **[Website](https://arogan178.github.io/home-twin/)** · **[Try the read-only demo](https://arogan178.github.io/home-twin/demo/)**
 
@@ -10,7 +10,7 @@ Home Twin keeps the building in IFC and gives people and AI agents one local int
 
 - Loads IFC4 models through IfcOpenShell.
 - Queries rooms, walls, ceilings, openings, furniture, bounds, properties, distances, clearances, and ray hits.
-- Represents recessed spotlights, pendant bulbs, rope lights, physical wall switches, and durable one-to-many IFC control groups.
+- Represents recessed spotlights, pendant bulbs, wall lights, rope lights, physical wall switches, and durable one-to-many IFC control groups.
 - Checks ceiling containment, wall clearance, spacing, alignment, cabinetry, shadow gaps, AC units, beams, and ducts.
 - Proposes deterministic spotlight grids with an explicitly labelled lumen and beam-cone approximation.
 - Reads IESNA LM-63 photometry for spotlights that name an IES file, and reports the measured method instead.
@@ -85,7 +85,7 @@ uv run home-twin-ui --model model/house.ifc
 
 To build distributable Python packages with the browser UI, run `uv build` after the frontend build. Both the wheel and source archive include the compiled UI. An installed wheel can run `home-twin-ui --model /path/to/house.ifc` without Node.js. Python development, CLI, and MCP installation also work before the frontend is built.
 
-The command opens `http://127.0.0.1:8123`. The UI can inspect an uploaded IFC before adopting it, select rooms, place spotlights, pendant bulbs, rope lights, and physical wall switches, preview one switch controlling multiple lights, edit exact installation data, validate layouts, write verified IFC changes, and download installation files. **2D** and **3D** show the same geometry; the whole-floor views include lights from every saved or locally edited room without turning a room click into navigation. **Light** renders spotlight task-plane coverage; **Sun** adds direct-beam geometry once the model states a site.
+The command opens `http://127.0.0.1:8123`. The UI can inspect an uploaded IFC before adopting it, select rooms, place spotlights, pendant bulbs, wall lights, rope lights, and physical wall switches, preview one switch controlling multiple lights, edit exact installation data, validate layouts, write verified IFC changes, and download installation files. **2D** and **3D** show the same geometry; the whole-floor views include lights from every saved or locally edited room without turning a room click into navigation. **Light** renders spotlight task-plane coverage; **Sun** adds direct-beam geometry once the model states a site.
 
 **Trace plan** authors the reviewed plan source in the browser: load a reference drawing, calibrate it from a printed dimension, place points, close rooms, record printed controls, add openings, state the site, then build the verified draft IFC. See [browser plan tracing](docs/tracing.md). It is dimension-led, not a PDF recogniser.
 

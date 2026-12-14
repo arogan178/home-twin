@@ -31,33 +31,33 @@ describe("roomFloorLayers", () => {
 describe("unifyStairwellHoles", () => {
   it("merges adjacent stair flight and entrance landing into one clean opening snapped to walls", () => {
     const roomPolygon = [
-      { x: 20540, y: 350 },
-      { x: 22106, y: 350 },
-      { x: 22106, y: 5337 },
-      { x: 19228, y: 5337 },
-      { x: 19228, y: 9739 },
-      { x: 20540, y: 9739 },
+      { x: 3000, y: 200 },
+      { x: 4900, y: 200 },
+      { x: 4900, y: 5000 },
+      { x: 1000, y: 5000 },
+      { x: 1000, y: 7800 },
+      { x: 3000, y: 7800 },
     ];
     const stairHole = [
-      { x: 20856, y: 1716 },
-      { x: 22092, y: 1716 },
-      { x: 22092, y: 2994 },
-      { x: 20856, y: 2994 },
+      { x: 3500, y: 1500 },
+      { x: 4886, y: 1500 },
+      { x: 4886, y: 2778 },
+      { x: 3500, y: 2778 },
     ];
     const landingHole = [
-      { x: 20856, y: 344 },
-      { x: 22092, y: 344 },
-      { x: 22092, y: 1716 },
-      { x: 20856, y: 1716 },
+      { x: 3500, y: 194 },
+      { x: 4886, y: 194 },
+      { x: 4886, y: 1500 },
+      { x: 3500, y: 1500 },
     ];
 
     const unified = unifyStairwellHoles(roomPolygon, [stairHole, landingHole]);
     expect(unified).toHaveLength(1);
     expect(unified[0]).toEqual([
-      { x: 20856, y: 350 },
-      { x: 22106, y: 350 },
-      { x: 22106, y: 2994 },
-      { x: 20856, y: 2994 },
+      { x: 3500, y: 200 },
+      { x: 4900, y: 200 },
+      { x: 4900, y: 2778 },
+      { x: 3500, y: 2778 },
     ]);
   });
 

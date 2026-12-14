@@ -691,9 +691,9 @@ export function resolveDrag(
   };
 }
 
-/** Lights that sit at a point. A rope light is a path, so it never drags. */
+/** Lights that sit at a point and drag. A rope light is a path; a wall light is not edited here. */
 export type PlacedFixture = Extract<Fixture, { kind: "recessed_spotlight" | "pendant_bulb" }>;
 
 export function placedFixtures(fixtures: ReadonlyArray<Fixture>): ReadonlyArray<PlacedFixture> {
-  return fixtures.filter((fixture): fixture is PlacedFixture => fixture.kind !== "rope_light");
+  return fixtures.filter((fixture): fixture is PlacedFixture => fixture.kind !== "rope_light" && fixture.kind !== "wall_light");
 }

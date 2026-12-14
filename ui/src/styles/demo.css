@@ -8,7 +8,7 @@
   margin: 0;
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
-  background: var(--warning-soft);
+  background: #f3ddbd;
   color: var(--text);
   font-size: var(--text-sm);
   white-space: nowrap;

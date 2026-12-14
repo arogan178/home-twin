@@ -75,3 +75,22 @@ def test_recorded_analysis_is_the_saved_layout(recording: tuple[Path, list[str],
         lit += bool(design["fixtures"])
     assert lit == 3
 
+
+
+def test_bedside_lights_recorded_without_lux_credit(recording: tuple[Path, list[str], Path]) -> None:
+    output, _, _project = recording
+    rooms = json.loads((output / demo_file("/api/project")).read_text())["rooms"]
+    bedroom = next(room for room in rooms if room["name"] == "Bedroom")
+    design = json.loads((output / demo_file(f"/api/rooms/{bedroom['id']}/design")).read_text())
+    assert {obj["properties"].get("Pset_HomeTwinBedroom.Role") for obj in design["furniture"]} >= {
+        "bed", "bedside_table",
+    }
+    # The inward-opening west door must clear the bed even at full extension.
+    door = next(item for item in design["openings"] if item["kind"] == "door")
+    bed = next(obj for obj in design["furniture"] if obj["properties"].get("Pset_HomeTwinBedroom.Role") == "bed")
+    assert bed["bounds"]["minimum"]["x"] > door["start"]["x"] + abs(door["end"]["y"] - door["start"]["y"])
+    lights = [item for item in design["fixtures"] if item["kind"] == "wall_light"]
+    assert {item["tag"] for item in lights} == {"WL01", "WL02"}
+    assert all(item["switching_group"] == "READING" and item["facing_bearing_deg"] == 0 for item in lights)
+    assert any(item["switching_group"] == "READING" for item in design["switches"])
+    assert "wall_light_photometry" in design["analysis"]["exclusions"]

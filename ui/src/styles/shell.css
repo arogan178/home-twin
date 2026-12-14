@@ -39,14 +39,16 @@
   gap: var(--space-2);
   padding: 0 var(--space-4);
   border-right: 1px solid var(--border);
-  font-size: var(--text-md);
+  background: #302720;
+  color: #fffaf0;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .brand-mark svg {
   flex: none;
-  color: var(--accent);
+  color: #fffaf0;
 }
 
 .project-title {

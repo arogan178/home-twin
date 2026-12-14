@@ -32,6 +32,7 @@ import {
 } from "./ViewerTools";
 import {
   addPendant,
+  addWallLight,
   addRope,
   addSpotlight,
   addSwitch,
@@ -1222,7 +1223,10 @@ export function WholePlanModel({
             realLightCount += 1;
           }
         }
-        if (fixture.kind === "rope_light") {
+        if (fixture.kind === "wall_light") {
+          const { diffuser } = addWallLight(current.content, fixture, active, fixtureMaterials, track);
+          dimGlow(fixture, diffuser);
+        } else if (fixture.kind === "rope_light") {
           // A concealed strip sits in the ceiling reveal, so it draws with the gypsum.
           if (fixture.spec.mounting !== "concealed" || showGypsum) addRope(current.content, fixture, material, track, 0.008);
         } else if (fixture.kind === "pendant_bulb") {

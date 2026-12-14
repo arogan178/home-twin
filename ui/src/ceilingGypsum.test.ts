@@ -79,35 +79,35 @@ describe("perimeter gypsum reveals", () => {
     // Mitring an inset edge against an un-inset one that shallow put this
     // corner six metres outside the room.
     const kinked = [
-      { x: 9889, y: 10002 },
-      { x: 9999, y: 9900 },
-      { x: 20540, y: 350 },
-      { x: 22106, y: 350 },
-      { x: 22106, y: 10002 },
+      { x: 890, y: 4652 },
+      { x: 1000, y: 4550 },
+      { x: 6000, y: 350 },
+      { x: 7500, y: 350 },
+      { x: 7500, y: 4652 },
     ];
-    const inset = insetRingAtReveals(kinked, revealRuns([revealObject("S", [9999, 9900], [20540, 350])]));
+    const inset = insetRingAtReveals(kinked, revealRuns([revealObject("S", [1000, 4550], [6000, 350])]));
     for (const [index, vertex] of inset.entries()) {
       const moved = Math.hypot(vertex.x - kinked[index]!.x, vertex.y - kinked[index]!.y);
       expect(moved).toBeLessThanOrEqual(70 * 3);
     }
     // The corner it cannot mitre steps straight off the edge that moved.
-    expect(Math.hypot(inset[1]!.x - 9999, inset[1]!.y - 9900)).toBeCloseTo(70, 3);
+    expect(Math.hypot(inset[1]!.x - 1000, inset[1]!.y - 4550)).toBeCloseTo(70, 3);
   });
 
   it("slides a mitred corner along the wall the gypsum still meets", () => {
-    // The slanting wall meets the south wall at 42.2 degrees, so a 70 mm inset
-    // moves that corner 70 / sin(42.2) along the south wall.
+    // The slanting wall meets the south wall at 40 degrees, so a 70 mm inset
+    // moves that corner 70 / sin(40) along the south wall.
     const inset = insetRingAtReveals(
       [
-        { x: 9999, y: 9900 },
-        { x: 20540, y: 350 },
-        { x: 22106, y: 350 },
-        { x: 22106, y: 9900 },
+        { x: 1000, y: 4550 },
+        { x: 6000, y: 350 },
+        { x: 7500, y: 350 },
+        { x: 7500, y: 4550 },
       ],
-      revealRuns([revealObject("S", [9999, 9900], [20540, 350])]),
+      revealRuns([revealObject("S", [1000, 4550], [6000, 350])]),
     );
     expect(inset[1]!.y).toBeCloseTo(350, 6);
-    expect(inset[1]!.x).toBeCloseTo(20540 + 70 / Math.sin(Math.atan2(9550, 10541)), 1);
+    expect(inset[1]!.x).toBeCloseTo(6000 + 70 / Math.sin(Math.atan2(4200, 5000)), 1);
   });
 
   it("leaves a ring alone when nothing is revealed", () => {

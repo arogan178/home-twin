@@ -10,7 +10,7 @@ const cabinet: BuildingObject = {
   kind: "cabinet",
   name: "Appliance tower",
   room_ids: ["room"],
-  bounds: { minimum: { x: 18628, y: 6937, z: 1050 }, maximum: { x: 19228, y: 7537, z: 3450 } },
+  bounds: { minimum: { x: 2700, y: 2000, z: 1050 }, maximum: { x: 3300, y: 2600, z: 3450 } },
   properties: {
     "Pset_HomeTwinKitchen.Role": "tall",
     Tag: "KIT-T2",

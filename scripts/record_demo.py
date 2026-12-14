@@ -43,15 +43,29 @@ def demo_file(url: str, suffix: str = ".json") -> str:
 def _layout_body(design: dict[str, Any]) -> dict[str, Any]:
     """The analysis request the UI sends for an unedited room, as api.ts builds it."""
 
-    fixture_keys = ("kind", "tag", "point", "spec", "switching_group", "direction", "notes")
-    switch_keys = (
-        "tag", "host_wall_id", "offset_mm", "mounting_height_mm", "switching_group", "spec", "mounting_face", "notes"
+    fixture_keys = (
+        "kind",
+        "tag",
+        "point",
+        "path",
+        "spec",
+        "switching_group",
+        "direction",
+        "facing_bearing_deg",
+        "notes",
     )
-    for fixture in design["fixtures"]:
-        if fixture["kind"] != "recessed_spotlight":
-            raise ValueError(f"The demo recorder only replays spotlights, not {fixture['kind']}")
+    switch_keys = (
+        "tag",
+        "host_wall_id",
+        "offset_mm",
+        "mounting_height_mm",
+        "switching_group",
+        "spec",
+        "mounting_face",
+        "notes",
+    )
     return {
-        "fixtures": [{key: fixture[key] for key in fixture_keys} for fixture in design["fixtures"]],
+        "fixtures": [{key: fixture[key] for key in fixture_keys if key in fixture} for fixture in design["fixtures"]],
         "switches": [{key: switch[key] for key in switch_keys} for switch in design["switches"]],
     }
 

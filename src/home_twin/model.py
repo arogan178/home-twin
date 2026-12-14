@@ -684,7 +684,8 @@ class HomeTwin:
         # a fair approximation and its published lumens make arithmetic. A rope
         # light is not: how much of a cove's flux reaches the room depends on the
         # cove's section and the reflectance inside it, and neither is modelled,
-        # so any figure would be invented.
+        # so any figure would be invented. A wall light carries no distribution
+        # and gets no credit either.
         diffusers = tuple(
             (luminaire.emitter_point, luminaire.spec.lumens)
             for luminaire in design.luminaires
@@ -697,7 +698,7 @@ class HomeTwin:
         )
         excluded_kinds = tuple(
             sorted(
-                {"rope_light_photometry"}
+                {"rope_light_photometry", "wall_light_photometry"}
                 & {f"{luminaire.kind}_photometry" for luminaire in design.luminaires}
             )
         )

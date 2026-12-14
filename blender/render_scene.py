@@ -50,7 +50,7 @@ CEILING_CLASS = "IfcCovering"
 # the wall having moved 620 mm into the room. It is also darker than a wall in
 # fact, this house being walnut-led, so the bounce is truer for the change.
 JOINERY_CLASSES = frozenset(
-    {"IfcDoor", "IfcWindow", "IfcSwitchingDevice", "IfcLightFixture", "IfcFurniture"}
+    {"IfcDoor", "IfcWindow", "IfcSwitchingDevice", "IfcLightFixture", "IfcFurniture", "WardrobeFront"}
 )
 # A luminaire's body is modelled hanging below the ceiling plane, so it sits
 # between its own source and the room and absorbs the whole beam. A housing is
@@ -255,6 +255,28 @@ def stone_material(name: str, colour: str) -> bpy.types.Material:
     return material
 
 
+def cane_material(name: str, colour: str) -> bpy.types.Material:
+    """Woven cane: a fine two-tone check with a little relief, so it reads as weave."""
+
+    material, principled = _principled(name)
+    red, green, blue = hex_to_linear(colour)
+    principled.inputs["Roughness"].default_value = 0.6
+    tree = material.node_tree
+    mapping = tree.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (90.0, 90.0, 90.0)
+    checker = tree.nodes.new("ShaderNodeTexChecker")
+    checker.inputs["Color1"].default_value = (red, green, blue, 1.0)
+    checker.inputs["Color2"].default_value = (red * 0.55, green * 0.5, blue * 0.45, 1.0)
+    bump = tree.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25
+    tree.links.new(_texture_coordinates(material).outputs["Object"], mapping.inputs["Vector"])
+    tree.links.new(mapping.outputs["Vector"], checker.inputs["Vector"])
+    tree.links.new(checker.outputs["Color"], principled.inputs["Base Color"])
+    tree.links.new(checker.outputs["Fac"], bump.inputs["Height"])
+    tree.links.new(bump.outputs["Normal"], principled.inputs["Normal"])
+    return material
+
+
 # What each authored finish name is made of. A name the model does not state
 # falls back to the joinery grey, so a new finish is dull rather than wrong.
 def mirror_material(name: str, colour: str) -> bpy.types.Material:
@@ -276,25 +298,34 @@ FINISH_MATERIALS = {
     "walnut_veneer": ("timber", "#6E4B34"),
     "walnut_board": ("timber", "#6E4B34"),
     "walnut_parquet_tile": ("timber", "#6E4B34"),
+    "warmia_walnut": ("timber", "#5E4636"),
     "walnut_linen": ("textile", "#D9CFBE"),
     "wool_oatmeal": ("textile", "#C4B49C"),
     "olive_velvet": ("textile", "#5C6144"),
+    "olive_linen": ("textile", "#737A56"),
+    "sheer_linen": ("textile", "#EDE8DC"),
     "grey_marble": ("stone", "#9C9C9A"),
     "grey_stone_marble": ("stone", "#9C9C9A"),
     "travertine_marble": ("stone", "#D6C1A1"),
     "pale_yellow_marble": ("stone", "#E9DCB9"),
     "lit_mirror_3000k_cri90": ("mirror", "#E8EAEA"),
+    "smoked_bronze_mirror": ("mirror", "#6B5A48"),
+    "clear_mirror": ("mirror", "#E8EAEA"),
+    "cane": ("cane", "#C9A97A"),
+    "plinth_shadow": ("paint", "#2A2420"),
     "ncs_s_1002_y": ("paint", "#E8E4D9"),
     "brilliant_white": ("paint", "#F6F6F4"),
     "grey_tile": ("stone", "#CECFCA"),
     "light_grey_tile": ("stone", "#D1D1CF"),
     "yellow_stone_tile": ("stone", "#DBD3C1"),
+    "tamy_sand_tile": ("stone", "#D2C7B2"),
 }
 _BUILDERS = {
     "timber": timber_material,
     "textile": textile_material,
     "stone": stone_material,
     "mirror": mirror_material,
+    "cane": cane_material,
     "paint": painted_material,
 }
 

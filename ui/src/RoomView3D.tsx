@@ -575,7 +575,7 @@ export function RoomView3D(props: RoomView3DProps) {
       onSelect.current(next);
       const lead = fixturesRef.current.find((fixture) => fixture.tag === tag);
       // A rope light is a path, not a point, so it selects but does not drag.
-      if (lead === undefined || lead.kind === "rope_light" || !next.has(tag)) return;
+      if (lead === undefined || lead.kind === "rope_light" || lead.kind === "wall_light" || !next.has(tag)) return;
       const grabbedAt = onDragPlane(event, lead.point.z * MM);
       if (grabbedAt === null) return;
       // Orbiting and dragging both own the left button, so one stands down.
@@ -968,7 +968,7 @@ export function RoomView3D(props: RoomView3DProps) {
 
   // A capped light is a hole in the picture, not in the layout, so say so.
   const ratedFixtures = props.fixtures.filter(
-    (fixture) => fixture.kind !== "rope_light" && fixture.spec.lumens !== null,
+    (fixture) => fixture.kind !== "rope_light" && fixture.kind !== "wall_light" && fixture.spec.lumens !== null,
   ).length;
   const unlitFixtures = props.showLightRendering ? Math.max(ratedFixtures - MAX_REAL_LIGHTS, 0) : 0;
 

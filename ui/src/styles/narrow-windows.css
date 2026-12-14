@@ -126,6 +126,22 @@
     box-shadow: var(--shadow);
   }
 
+  .app-shell:not(.app-shell--trace) {
+    grid-template-rows: var(--topbar-h) minmax(0, 1fr) auto 60px;
+    grid-template-areas: "topbar" "workspace" "inspector" "rooms";
+  }
+
+  .app-shell:not(.app-shell--trace) > .right-rail {
+    position: static;
+    max-height: 30dvh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .right-rail:has(> .checks-panel:only-child .all-clear) {
+    display: none;
+  }
+
   .toast {
     right: 8px;
     bottom: 76px;

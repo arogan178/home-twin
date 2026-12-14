@@ -42,7 +42,7 @@ becomes a draft IFC; see [browser plan tracing](tracing.md).
 Inside the lighting workspace, **2D** and **3D** show the same IFC-derived
 geometry. The 2D ceiling plan is where point fixtures are dragged and dimensions
 are read. The 3D view orbits the room shell, shows spotlight beam volumes,
-pendants, rope lights, rendered light pools, and physical wall switches. It is a derived visualisation:
+pendants, wall lights, rope lights, rendered light pools, and physical wall switches. It is a derived visualisation:
 walls are drawn at an indicative 120 mm thickness from the exact IFC face lines,
 and nothing in it is a second building model. The 3D bundle loads only when the
 view is opened.
@@ -60,7 +60,7 @@ view is opened.
 
 **Propose** replaces the current draft with the deterministic constrained layout. Every proposed seat already satisfies edge clearance and minimum spacing, so a proposal can be saved without hand-editing it. It does not modify IFC until you save it.
 
-**Duplicate** (Ctrl+D, or Cmd+D on macOS, or the button in the fixture inspector) copies the selected spotlights and pendants into the unsaved draft. Each copy sits one snap-grid step east (+X) and one step south (-Y) of its original (100 mm if no grid is set), keeps the original's spec, aiming direction and switching group, takes the next `SP` or `PN` tag free across the whole home (saved rooms and other rooms' unsaved drafts), and starts with no notes. The copies become the selection, and one undo removes them all. Ctrl+D only overrides the browser's bookmark shortcut while a spotlight or pendant is selected and focus is not in a text field. Rope lights and switches are not duplicated.
+**Duplicate** (Ctrl+D, or Cmd+D on macOS, or the button in the fixture inspector) copies the selected spotlights and pendants into the unsaved draft. Each copy sits one snap-grid step east (+X) and one step south (-Y) of its original (100 mm if no grid is set), keeps the original's spec, aiming direction and switching group, takes the next `SP` or `PN` tag free across the whole home (saved rooms and other rooms' unsaved drafts), and starts with no notes. The copies become the selection, and one undo removes them all. Ctrl+D only overrides the browser's bookmark shortcut while a spotlight or pendant is selected and focus is not in a text field. Wall lights, rope lights and switches stay in place.
 
 **Distribute** is enabled once 3 or more spotlights are selected; its tooltip gives the count when it is not. The two selected spotlights furthest apart stay where they are. The others are ordered by their position along the line between those two, ties broken by tag, and moved onto that line at equal intervals. Equal spacing wins over the snap grid, so distributed spotlights can sit off the grid. It edits only the draft and is one undo step. The MCP `distribute_fixtures` tool uses the same ordering; the UI action equals calling it with `start` and `end` at the two extreme spotlights.
 
@@ -317,3 +317,16 @@ uv run --extra dev pytest
 npm --prefix ui run build
 npm --prefix ui test
 ```
+
+### Wall lights
+
+In **Light**, drag **Wall light** to a wall or click to choose the nearest
+available face from the room interior. Placement skips openings and existing
+backplates. Select the symbol to edit its backplate centre in building
+millimetres, facing bearing, projection and diameters. Bearing starts at plan
+north and increases clockwise. The plan navigator at the left highlights the
+current room and switches rooms without resetting drafts.
+
+A lit diffuser shows the switch preview. Wall lights have no measured
+distribution and contribute no lux to the estimate. The MCP tool
+`add_wall_light` uses the same dimensions, validation and revision check.

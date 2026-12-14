@@ -6,6 +6,7 @@ import {
   duplicableTags,
   duplicates,
   movedSpotlights,
+  newWallLight,
   nextInstallationTag,
   renameFixture,
   spotlightsOf,
@@ -14,7 +15,7 @@ import {
   withSensorPoints,
   withSpotlights,
 } from "./lightingDraft";
-import type { Fixture, FixtureTag, RecessedSpotlight, Sensor, WallSwitch } from "./types";
+import type { Design, Fixture, FixtureTag, RecessedSpotlight, Sensor, WallSwitch } from "./types";
 
 const tag = (value: string) => value as FixtureTag;
 
@@ -140,5 +141,29 @@ describe("spotlight layouts", () => {
     const before = [spotlight("SP01", 0, 0), spotlight("SP02", 100, 0)];
     const after = [spotlight("SP01", 0, 0, { point: { x: 0, y: 0, z: 2500 } }), spotlight("SP02", 100, 50), spotlight("SP03", 0, 0)];
     expect(movedSpotlights(before, after).map((fixture) => fixture.tag)).toEqual(["SP02", "SP03"]);
+  });
+});
+
+describe("wall light placement", () => {
+  const design = {
+    room: { id: "snug", elevation_mm: -540 },
+    walls: [{
+      wall_id: "west", start: { x: 0, y: 0 }, end: { x: 0, y: 4000 },
+      inward_normal: { x: 1, y: 0, z: 0 },
+    }],
+    openings: [{ host_wall_id: "west", start: { x: 0, y: 1000 }, end: { x: 0, y: 2000 } }],
+  } as unknown as Design;
+
+  it("clears the doorway and earlier plates at the correct split-level height", () => {
+    const at = { x: 120, y: 1150 };
+    const first = newWallLight(design, [], "READING", [{ tag: "WL03" }], at)!;
+    expect(first.tag).toBe("WL04");
+    expect(first.point.x).toBe(0);
+    expect(first.point.y + first.spec.backplate_diameter_mm / 2).toBeLessThan(1000);
+    expect(first.point.z).toBe(660);
+    expect(first.facing_bearing_deg).toBe(90);
+    const second = newWallLight(design, [first], "READING", [], at)!;
+    expect(Math.abs(first.point.y - second.point.y)).toBeGreaterThan(first.spec.backplate_diameter_mm);
+    expect(newWallLight({ ...design, walls: [] }, [], "READING", [], at)).toBeNull();
   });
 });

@@ -17,14 +17,17 @@ from home_twin.fixtures import (
     PendantSpec,
     PlannedPendant,
     PlannedRopeLight,
+    PlannedWallLight,
     PlannedWallSwitch,
     RoomLightingDesign,
     RopeLightSpec,
     RopeMounting,
     SpotlightSpec,
+    WallLightSpec,
     WallSwitchKind,
     WallSwitchSpec,
 )
+from home_twin.lighting_inputs import WallLightSpecInput
 from home_twin.model import HomeTwin, ObjectKind, Point3D, Vector3D
 
 READ = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
@@ -500,6 +503,26 @@ def build_server(
             design.switches,
             design.control_groups,
         )
+        return _jsonable(twin.apply_room_lighting_design(updated, expected_revision=expected_revision))
+
+    @server.tool(annotations=WRITE)
+    def add_wall_light(
+        room_id: str,
+        fixture_id: str,
+        backplate_point: PointInput,
+        facing_bearing_deg: float,
+        fixture: WallLightSpecInput,
+        switching_group: str,
+        expected_revision: str,
+    ) -> dict[str, Any]:
+        """Save a wall light at a wall face in building mm, bearing clockwise from plan north into the room."""
+
+        design = twin.get_room_lighting_design(room_id)
+        light = PlannedWallLight(
+            fixture_id, room_id, _point(backplate_point), facing_bearing_deg,
+            WallLightSpec(**fixture.model_dump()), switching_group,
+        )
+        updated = replace(design, luminaires=(*design.luminaires, light))
         return _jsonable(twin.apply_room_lighting_design(updated, expected_revision=expected_revision))
 
     @server.tool(annotations=WRITE)

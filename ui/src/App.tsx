@@ -6,6 +6,7 @@ import {
   Cable,
   Grid2X2,
   LampCeiling,
+  LampWallUp,
   Lightbulb,
   Layers,
   LoaderCircle,
@@ -46,6 +47,7 @@ import {
   newSensor,
   newSpotlight,
   newWallSwitch,
+  newWallLight,
   renameFixture,
   selectedSpotlights,
   spotlightsOf,
@@ -264,13 +266,11 @@ export function App() {
     showSun && site !== null && site.latitude_deg !== null,
   );
 
-  // A room with a nested lower level needs the same geometry payload even in
-  // single-room mode, otherwise the upper slab has a hole with no floor below.
-  const hasLowerLevel = roomId !== null && (projectQuery.data?.rooms.some((room) => room.part_of === roomId) ?? false);
+  // The floor navigator and installation tag allocator both need every room.
   const wholePlanQuery = useQuery({
     queryKey: ["wholePlan", revision],
     queryFn: ({ signal }) => api.wholePlan(signal),
-    enabled: revision !== null && (scope === "whole" || hasLowerLevel),
+    enabled: revision !== null,
     staleTime: Infinity,
   });
   const wholePlan = useLoadState(wholePlanQuery);
@@ -505,6 +505,18 @@ export function App() {
       activeControlGroup(),
       otherRoomTags(design.value.room.id),
     );
+    replaceFixtures([...fixturesRef.current, fixture]);
+    setSelectedTags(new Set([fixture.tag]));
+  }
+
+  function addWallLight(at?: { x: number; y: number }) {
+    if (design.kind !== "ready") return;
+    const fixture = newWallLight(design.value, fixturesRef.current, activeControlGroup(), otherRoomTags(design.value.room.id), at);
+    if (!fixture) {
+      setNotice("No free wall segment fits the backplate outside the openings.");
+      return;
+    }
+    rememberUndoPoint();
     replaceFixtures([...fixturesRef.current, fixture]);
     setSelectedTags(new Set([fixture.tag]));
   }
@@ -806,6 +818,7 @@ export function App() {
         onReplaceIfc={() => setImportOpen(true)}
       />
       <RoomRail
+        plan={effectiveWholePlan}
         rooms={project.value.rooms}
         roomId={roomId}
         scope={scope}
@@ -907,6 +920,7 @@ export function App() {
                         <div className="tool-group tool-group--add" role="group" aria-label="Add">
                           <button className="tool-button" type="button" title="Add a recessed spotlight, or drag onto the plan to place it" draggable onDragStart={(event) => event.dataTransfer.setData(PLAN_DROP_TYPE, "recessed_spotlight")} onClick={() => addSpotlight()}><Plus size={16} /><ToolLabel>Spot</ToolLabel></button>
                           <button className="tool-button" type="button" title="Add a pendant, or drag onto the plan to place it" draggable onDragStart={(event) => event.dataTransfer.setData(PLAN_DROP_TYPE, "pendant_bulb")} onClick={() => addPendant()}><Lightbulb size={16} /><ToolLabel>Pendant</ToolLabel></button>
+                          <button className="tool-button" type="button" title="Add a wall light, or drag to the nearest free wall" draggable onDragStart={(event) => event.dataTransfer.setData(PLAN_DROP_TYPE, "wall_light")} onClick={() => addWallLight()}><LampWallUp size={16} /><ToolLabel>Wall light</ToolLabel></button>
                           <button className="tool-button" type="button" title="Add a rope light" onClick={addRopeLight}><Cable size={16} /><ToolLabel>Rope</ToolLabel></button>
                           <button className="tool-button" type="button" title="Add a wall switch" onClick={addWallSwitch}><ToggleLeft size={16} /><ToolLabel>Switch</ToolLabel></button>
                           <button className="tool-button" type="button" title="Add a movement sensor" onClick={addSensor}><Radar size={16} /><ToolLabel>Sensor</ToolLabel></button>
@@ -993,7 +1007,7 @@ export function App() {
                         snapMm={snapMm}
                         onSelect={setSelectedTags}
                         onMove={moveFixtures}
-                        onDropFixture={(kind, at) => (kind === "pendant_bulb" ? addPendant(at) : addSpotlight(at))}
+                        onDropFixture={(kind, at) => ({ pendant_bulb: addPendant, wall_light: addWallLight, recessed_spotlight: addSpotlight })[kind](at)}
                         sensors={sensors}
                         onMoveSensor={moveSensors}
                       />

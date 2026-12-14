@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
-from math import isfinite
+from math import cos, isfinite, radians, sin
 
 from home_twin.model import Point3D, Vector3D
 
@@ -261,6 +261,83 @@ class PendantFixture:
         return Point3D(self.point.x, self.point.y, self.point.z - self.spec.drop_mm)
 
 
+@dataclass(frozen=True, slots=True)
+class WallLightSpec:
+    model: str | None = None
+    lumens: float | None = 350
+    cct_kelvin: int | None = 3000
+    cri: float | None = 90
+    dimmable: bool = True
+    projection_mm: float = 150
+    head_diameter_mm: float = 70
+    backplate_diameter_mm: float = 110
+
+    def __post_init__(self) -> None:
+        _require_positive(
+            "Wall light dimensions",
+            self.projection_mm,
+            self.head_diameter_mm,
+            self.backplate_diameter_mm,
+        )
+        if self.cct_kelvin is not None:
+            _require_positive("Colour temperature", self.cct_kelvin)
+        if self.projection_mm - self.head_diameter_mm / 2 <= min(15, self.projection_mm / 2):
+            raise ValueError("Wall light head must clear the backplate")
+        if self.lumens is not None:
+            _require_positive("Lumens", self.lumens)
+        if self.cri is not None and not 0 <= self.cri <= 100:
+            raise ValueError("CRI must be between 0 and 100")
+
+
+def _wall_light_emitter(point: Point3D, facing_bearing_deg: float, projection_mm: float) -> Point3D:
+    bearing = radians(facing_bearing_deg)
+    return Point3D(
+        point.x + projection_mm * sin(bearing),
+        point.y + projection_mm * cos(bearing),
+        point.z,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PlannedWallLight:
+    tag: str
+    room_id: str
+    point: Point3D
+    """Backplate centre on the wall face."""
+    facing_bearing_deg: float
+    """Plan bearing the fitting faces into the room: 0 is +Y, 90 is +X."""
+    spec: WallLightSpec
+    switching_group: str
+    notes: tuple[str, ...] = ()
+    kind: str = field(default="wall_light", init=False)
+
+    def __post_init__(self) -> None:
+        if not isfinite(self.facing_bearing_deg):
+            raise ValueError("Wall light bearing must be finite")
+        _require_identity(self.tag, self.switching_group)
+
+    @property
+    def emitter_point(self) -> Point3D:
+        return _wall_light_emitter(self.point, self.facing_bearing_deg, self.spec.projection_mm)
+
+
+@dataclass(frozen=True, slots=True)
+class WallLightFixture:
+    id: str
+    tag: str
+    room_id: str
+    point: Point3D
+    facing_bearing_deg: float
+    spec: WallLightSpec
+    switching_group: str
+    notes: tuple[str, ...] = ()
+    kind: str = field(default="wall_light", init=False)
+
+    @property
+    def emitter_point(self) -> Point3D:
+        return _wall_light_emitter(self.point, self.facing_bearing_deg, self.spec.projection_mm)
+
+
 class RopeMounting(StrEnum):
     CEILING = "ceiling"
     WALL = "wall"
@@ -479,8 +556,16 @@ class ControlGroup:
     """Sensors that switch this group. A PIR-only corridor has no wall plate."""
 
 
-Luminaire = Fixture | PlannedPendant | PendantFixture | PlannedRopeLight | RopeLightFixture
-InstalledLuminaire = LightFixture | PendantFixture | RopeLightFixture
+Luminaire = (
+    Fixture
+    | PlannedPendant
+    | PendantFixture
+    | PlannedWallLight
+    | WallLightFixture
+    | PlannedRopeLight
+    | RopeLightFixture
+)
+InstalledLuminaire = LightFixture | PendantFixture | WallLightFixture | RopeLightFixture
 SwitchDevice = PlannedWallSwitch | WallSwitch
 SensorRecord = PlannedSensor | SensorDevice
 

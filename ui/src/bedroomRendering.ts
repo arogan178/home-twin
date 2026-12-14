@@ -12,9 +12,11 @@ const OUTLINE = "Pset_HomeTwinBedroom.OutlineMm";
 
 const BAYS = "Pset_HomeTwinBedroom.Bays";
 const PLINTH = "Pset_HomeTwinBedroom.PlinthHeightMm";
+const HEAD_INFILL = "Pset_HomeTwinBedroom.HeadInfillMm";
 const FRONT = "Pset_HomeTwinBedroom.Front";
 const FRONT_BEARING = "Pset_HomeTwinBedroom.FrontBearingDeg";
 const INTERIOR = "Pset_HomeTwinBedroom.InteriorFinish";
+const STORAGE_BASE = "Pset_HomeTwinBedroom.StorageBase";
 
 type Track = <T extends THREE.Material | THREE.BufferGeometry>(item: T) => T;
 
@@ -36,6 +38,7 @@ export type Bay = {
   shelves: number[];
   rails: number[];
   drawers: number[];
+  drawerBaseM: number;
   divider: number | null;
 };
 
@@ -68,6 +71,7 @@ export function parseBays(value: unknown): Bay[] | null {
       shelves: [],
       rails: [],
       drawers: [],
+      drawerBaseM: 0,
       divider: null,
     };
     if (!Number.isFinite(bay.startM) || !Number.isFinite(bay.widthM)) return null;
@@ -75,6 +79,7 @@ export function parseBays(value: unknown): Bay[] | null {
       const body = field.slice(2);
       if (field.startsWith("s=")) bay.shelves = heights(body);
       else if (field.startsWith("r=")) bay.rails = heights(body);
+      else if (field.startsWith("db=")) bay.drawerBaseM = Number(field.slice(3)) * MM;
       else if (field.startsWith("d=")) bay.drawers = heights(body);
       else if (field.startsWith("v=")) bay.divider = Number(body) * MM;
     }
@@ -149,8 +154,9 @@ function drawOpenCarcass(
   run: Run,
   bays: Bay[],
   baseZ: number,
-  heightM: number,
+  fullHeightM: number,
   plinthM: number,
+  headM: number,
   fit: Fit,
   finishes: ArchitecturalMaterials,
   track: Track,
@@ -181,6 +187,7 @@ function drawOpenCarcass(
   };
   const walnut = finishes.joineryWood;
   const inside = fit.interior;
+  const heightM = fullHeightM - headM;
   const carcassZ = baseZ + plinthM;
   const inner = heightM - plinthM;
   const depth = depthAt(0.5);
@@ -188,6 +195,7 @@ function drawOpenCarcass(
   const zone = sliding ? SLIDING_ZONE / depth : 0;
   const backFrom = 1 - BACK / depth;
   if (plinthM > 0) board("Recessed plinth", finishes.plinth, 0, 1, baseZ, plinthM, 0.04 / depth, 1);
+  if (headM > 0) board("Recessed head infill", finishes.plinth, 0, 1, baseZ + heightM, headM, 0.04 / depth, 1);
   board("Base board", inside, 0, 1, carcassZ, BOARD);
   board("Top board", inside, 0, 1, baseZ + heightM - BOARD, BOARD);
   board("Back panel", inside, 0, 1, carcassZ + BOARD, inner - 2 * BOARD, backFrom, 1);
@@ -210,13 +218,16 @@ function drawOpenCarcass(
     if (index > 0) board("Divider", inside, low, low + end, carcassZ + BOARD, dividerTop - BOARD);
     const butts = (h: number) => (index > 0 && h <= dividerTop + 1e-6 ? low + end : low);
     for (const h of bay.shelves) board("Shelf", inside, butts(h), high, carcassZ + h - BOARD, BOARD, zone, backFrom);
-    let below = BOARD;
+    let below = bay.drawerBaseM > 0 ? bay.drawerBaseM : BOARD;
     for (const h of [...bay.drawers].sort((p, q) => p - q)) {
-      board("Drawer board", inside, butts(h), high, carcassZ + h - BOARD, BOARD, zone + frontFace, backFrom);
+      const topBoard = bay.drawerBaseM > 0;
+      board("Drawer board", inside, butts(h), high, carcassZ + h - BOARD, BOARD, topBoard ? zone : zone + frontFace, backFrom);
       // An internal drawer's front, in the interior finish, with its shadow gaps.
+      // An apron drawer over a knee hole sits cleanly under the continuous worktop.
       const gap = FRONT_GAP_M / run.lengthM;
+      const frontTop = topBoard ? h - BOARD : h;
       board("Drawer front", inside, butts(h) + gap, high - gap, carcassZ + below + FRONT_GAP_M / 2,
-        h - below - FRONT_GAP_M, zone, zone + frontFace);
+        frontTop - below - FRONT_GAP_M, zone, zone + frontFace);
       below = h;
     }
     // The rail takes its line from the run, not the bay, so a rail shared by
@@ -266,6 +277,7 @@ export function renderBedroomObject(
     const bays = parseBays(object.properties[BAYS]);
     const run = runEdges(outline);
     const plinthM = Number(object.properties[PLINTH]) * MM;
+    const headM = Number(object.properties[HEAD_INFILL]) * MM;
     if (bays && run) {
       const bearing = Number(object.properties[FRONT_BEARING]);
       const fit: Fit = {
@@ -273,7 +285,7 @@ export function renderBedroomObject(
         interior: interiorFinish(object.properties[INTERIOR], finishes),
         frontBearingDeg: Number.isFinite(bearing) && object.properties[FRONT_BEARING] !== undefined ? bearing : null,
       };
-      drawOpenCarcass(run, bays, min.z * MM, height, plinthM || 0, fit, finishes, track, content);
+      drawOpenCarcass(run, bays, min.z * MM, height, plinthM || 0, headM || 0, fit, finishes, track, content);
       return true;
     }
     // No stated fit-out: a solid run is the honest fallback, not a guess at one.
@@ -322,9 +334,41 @@ export function renderBedroomObject(
     group.add(mesh);
   };
 
+  if (role === "wall_panel") {
+    rounded(width, depth, height, 0, 0, 0, finishes.joineryWood, 0.002);
+    return true;
+  }
+  if (role === "curtain") {
+    // Pleats are display detail inside the IFC envelope. The long axis follows the track.
+    const finish = object.properties["Pset_HomeTwinBedroom.Finish"];
+    const sheer = finish === "sheer_linen";
+    const cloth = track(finishes.fabric.clone());
+    if (sheer || finish === "olive_linen") cloth.color.set(sheer ? 0xede8dc : 0x737a56);
+    cloth.side = THREE.DoubleSide;
+    cloth.transparent = sheer;
+    cloth.opacity = sheer ? 0.48 : 1;
+    cloth.depthWrite = !sheer;
+    const span = Math.max(width, depth);
+    const amplitude = Math.min(width, depth) / 2;
+    const folds = Math.max(2, Math.round(span / (sheer ? 0.12 : 0.08)));
+    const geometry = track(new THREE.PlaneGeometry(span, height, folds * 12, 1));
+    const vertices = geometry.getAttribute("position");
+    for (let i = 0; i < vertices.count; i++) {
+      const along = vertices.getX(i);
+      const pleat = amplitude * Math.sin((along / span + 0.5) * folds * 2 * Math.PI);
+      vertices.setXYZ(i, along, pleat, vertices.getY(i) + height / 2);
+    }
+    geometry.computeVertexNormals();
+    const drape = new THREE.Mesh(geometry, cloth);
+    if (depth > width) drape.rotation.z = Math.PI / 2;
+    drape.castShadow = !sheer;
+    drape.receiveShadow = true;
+    group.add(drape);
+    return true;
+  }
   if (role === "bed") {
     const headboard = 0.08;
-    const base = 0.25;
+    const base = object.properties[STORAGE_BASE] === true ? 0.35 : 0.25;
     const mattress = 0.2;
     const lying = depth - headboard;
     const lyingY = -headboard / 2;
@@ -352,11 +396,26 @@ export function renderBedroomObject(
     const front = 0.019;
     const innerW = width - 2 * board - 2 * FRONT_GAP_M;
     const innerH = height - 2 * board - 2 * FRONT_GAP_M;
-    const groove = Math.min(0.012, innerH / 6);
-    joinery.board("Drawer front", walnut, [innerW, front, innerH - groove], [0, -depth / 2 + front / 2, board + FRONT_GAP_M + (innerH - groove) / 2],
-      FRONT_ARRIS_M, "-y");
-    joinery.board("Finger pull", finishes.plinth, [innerW + 2 * FRONT_GAP_M, front + 0.004, groove + FRONT_GAP_M],
-      [0, -depth / 2 + front / 2 + 0.006, height - board - (groove + FRONT_GAP_M) / 2]);
+    const drawerCount = height >= 0.26 ? 2 : 1;
+    const slotH = (innerH - (drawerCount - 1) * FRONT_GAP_M) / drawerCount;
+    const groove = Math.min(0.012, slotH / 6);
+    for (let i = 0; i < drawerCount; i += 1) {
+      const slotBottom = board + FRONT_GAP_M + i * (slotH + FRONT_GAP_M);
+      joinery.board(
+        "Drawer front",
+        walnut,
+        [innerW, front, slotH - groove],
+        [0, -depth / 2 + front / 2, slotBottom + (slotH - groove) / 2],
+        FRONT_ARRIS_M,
+        "-y",
+      );
+      joinery.board(
+        "Finger pull",
+        finishes.plinth,
+        [innerW + 2 * FRONT_GAP_M, front + 0.004, groove + FRONT_GAP_M],
+        [0, -depth / 2 + front / 2 + 0.006, slotBottom + slotH - (groove + FRONT_GAP_M) / 2],
+      );
+    }
     joinery.build(group, track);
     return true;
   }

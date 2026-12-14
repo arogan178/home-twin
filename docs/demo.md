@@ -16,13 +16,13 @@ pools over the places people use, rather than a grid.
 | --- | --- | --- |
 | Living and kitchen | Two over the north worktop, one inside the front door, two over the seating by the terrace slider | `KITCHEN` on SW02, `LIVING` on SW01 |
 | Sunken snug | Two reading lights beside the window | `SNUG` on SW03 |
-| Bedroom | One inside the door, one on the window side | `BEDROOM` on SW04 |
+| Bedroom | Two spots at the foot of a storage bed and wall lights over two floating nightstands | `BEDROOM` on SW04, `READING` on SW05 |
 | Bathroom | None | None |
 | Terrace | None; it is outdoors | None |
 
 The bathroom stays unlit on purpose. It is 2 m square, so the 600 mm
 ceiling-edge clearance leaves only the rooflight's footprint, and a downlight
-does not go in a rooflight. The plan has no table, so there is no pendant.
+does not go in a rooflight. The living room has no dining table, so there is no pendant.
 
 ## What works and what does not
 
