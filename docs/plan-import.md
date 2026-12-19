@@ -17,16 +17,14 @@ The manual Bonsai route, for a plan the browser workspace cannot express:
 
 1. Collect the highest-quality source. Prefer the architect's IFC, then DWG or DXF, then a vector PDF, and use a raster scan only as a last resort.
 2. Record one or more trustworthy dimensions and the drawing revision in `model/measurements.yaml`.
-3. Clean DWG or DXF linework in a 2D CAD tool. [LibreCAD](https://github.com/LibreCAD/LibreCAD) can read DXF and DWG and export DXF, PDF, PNG, or SVG.
+3. Clean DWG or DXF linework in a 2D CAD tool.
 4. Convert a vector PDF or cleaned CAD view to SVG or a high-resolution image for use as a reference. Keep the original in `model/references/`.
 5. Create a new IFC4 metric project in Bonsai. Use millimetres or metres consistently.
 6. Import the reference into Blender as non-canonical underlay geometry. Scale it from a known dimension. Do not save the underlay as the building model.
-7. Create native IFC walls, slabs, spaces, doors, windows, ceilings, cabinetry, beams, and fixed services. Bonsai's own guide stresses that a 3D object needs an IFC category and spatial location before it is a BIM model.
+7. Create native IFC walls, slabs, spaces, doors, windows, ceilings, cabinetry, beams, and fixed services. Check the IFC class and storey assignment for each element.
 8. Enter dimensions numerically where possible. Do not rely on cursor tracing for final wall lengths.
 9. Create one `IfcSpace` per room and give it a usable solid or ceiling boundary. Home Twin derives ceiling polygons from this geometry.
 10. Open the IFC through Home Twin and compare room bounds, wall lengths, openings, and reference distances against the source dimensions.
-
-The relevant primary documentation is [Bonsai's native IFC model tutorial](https://docs.bonsaibim.org/quickstart/create_model.html), [representation editing guide](https://docs.bonsaibim.org/guides/authoring/understanding_ifc/working_with_representations.html), and [IfcOpenShell geometry creation API](https://docs.ifcopenshell.org/ifcopenshell-python/geometry_creation.html).
 
 ## Plan workflow
 
@@ -106,7 +104,7 @@ verified compile. What remains automatic is the part that needs recognition
 rather than review: importing cleaned 2D wall lines, resolving ambiguous joins,
 and reading printed dimensions off the drawing.
 
-General plan recognition is a separate, high-difficulty project. It needs symbol classification, topology repair, dimension conflict handling, confidence reporting, and a human review UI. The [gap analysis](gap-analysis.md#dimensioned-plan-to-ifc) treats it as a possible separate repository or service, not part of this MVP.
+General plan recognition is a separate, high-difficulty project. It needs symbol classification, topology repair, dimension conflict handling, confidence reporting, and a human review UI. The [roadmap](gap-analysis.md#dimensioned-plan-to-ifc) focuses on checking dimensions during manual tracing.
 
 ## Acceptance checklist
 

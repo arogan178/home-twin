@@ -88,13 +88,13 @@ A bake samples one horizontal plane, either `task` at 800 mm above the floor or
 | `task`, 800 mm | 242 lux | 74% | 17% |
 | `floor`, 0 mm | 137 lux | 36% | **50%** |
 
-**The task plane is the one to quote.** EN 12464-1 measures maintained
-illuminance on the task area, so it is the figure that can be defended, and at
-800 mm it clears the bath rim, the vanity top and the cistern.
+**Compare layouts on the task plane.** Home Twin defaults to
+`task_plane_height_mm = 800` and `target_lux = 180` in
+`src/home_twin/constraints.py`. In this bathroom the plane clears the bath rim,
+vanity top and cistern. These settings support layout comparisons and do
+not establish compliance.
 
-**The floor plane earns its keep for two things only**: the night-time floor
-target (EN 12464-1 asks for 5 lx at floor level at 2200 to 3000 K) and seeing
-what furniture actually shades.
+Use the floor plane to inspect shadows along the walking route at night.
 
 **Read the floor number knowing what it counts.** Half the bathroom's floor
 samples have every fitting blocked, because half that floor is under the bath,

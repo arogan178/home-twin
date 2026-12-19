@@ -69,12 +69,8 @@ real manufacturer file, not only on synthetic ones.
 
 ## What is not validated
 
-**CIE 171:2006, "Test Cases to Assess the Accuracy of Lighting Computer
-Programs," has not been run.** It is the recognised instrument for this and its
-analytical cases cover exactly the direct and simple-interreflection situations
-Home Twin computes. The report is paywalled, so running its scenarios needs the
-purchased standard. The reference cases above are independent derivations, not a
-subset of it, and no conformance is claimed.
+**Home Twin has not been tested against CIE 171.** The cases above use
+independent derivations. Home Twin makes no conformance claim.
 
 **No cross-engine comparison has been run.** Radiance is the preferred engine
 and is not installed in this checkout. No adapter is written, deliberately: an
@@ -160,7 +156,7 @@ reflectances and lamp tolerance rather than by the arithmetic.
    current values are project-wide and typical; a per-room table and extraction
    from `IfcMaterial` are both still open.
 2. Take night readings in the real home and record the residual.
-3. Buy CIE 171:2006 and run its analytical cases against the direct and
+3. Run the CIE 171 analytical cases against the direct and
    interreflected components.
 4. Write the Radiance adapter, cross-validate on the synthetic scenes, and
    document its ambient parameters as part of every result.
