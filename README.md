@@ -52,7 +52,7 @@ Home Twin domain facade              rooms, millimetres, lighting, constraints
     +--> glTF / USD / Datasmith      possible later Unreal visualisation
 ```
 
-See [the architecture](docs/architecture.md), [validation](docs/validation.md), [ecosystem review](docs/ecosystem-review.md), and [gap analysis](docs/gap-analysis.md) for the decisions behind this boundary. IfcOpenShell 0.8.5 already includes a generic IfcMCP server, so Home Twin does not rebuild one.
+See [the architecture](docs/architecture.md), [validation](docs/validation.md), and [gap analysis](docs/gap-analysis.md) for the decisions behind this boundary. IfcOpenShell 0.8.5 already includes a generic IfcMCP server, so Home Twin does not rebuild one.
 
 ## Requirements
 
@@ -244,4 +244,4 @@ The next milestone is to review a room trace against its plan, add openings and 
 
 ## Licence
 
-Home Twin is licensed under Apache-2.0. IfcOpenShell is LGPL-3.0-or-later. Bonsai is GPL-3.0-or-later. Optional integrations retain their own licences; review [the ecosystem matrix](docs/ecosystem-review.md) before distributing a combined package.
+Home Twin is licensed under Apache-2.0. IfcOpenShell is LGPL-3.0-or-later. Bonsai is GPL-3.0-or-later. Optional integrations retain their own licences. Review each dependency’s terms before distributing a combined package.

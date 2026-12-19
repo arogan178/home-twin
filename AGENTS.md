@@ -95,6 +95,6 @@ cannot both bind the browser UI's default port. Pass `--port`.
 
 ## Prefer existing open-source work
 
-Check [docs/ecosystem-review.md](docs/ecosystem-review.md) before adding an IFC, MCP, Blender, viewer, or lighting dependency. Reuse IfcOpenShell, IfcMCP, Bonsai MCP, That Open Components, and Radiance where their capabilities fit.
+Check existing open-source tools before adding an IFC, MCP, Blender, viewer, or lighting dependency. Reuse IfcOpenShell, IfcMCP, Bonsai MCP, That Open Components, and Radiance where their capabilities fit.
 
 Record a newly discovered tooling gap in [docs/gap-analysis.md](docs/gap-analysis.md). Include the existing solutions, why they fail the use case, likely users, build difficulty, open-source and commercial value, and whether the work belongs here.
