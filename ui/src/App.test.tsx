@@ -482,7 +482,7 @@ describe("App view switching", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("reports warnings without blockers as a warning count, not as passed", async () => {
+  it("shows the warning count when validation has no blockers", async () => {
     const warned = {
       ...analysis,
       validation: { findings: [{ code: "switch_group_empty", severity: "warning", message: "SW09 switches nothing.", fixture_tags: ["SW09"], measured_mm: null, required_mm: null }] },

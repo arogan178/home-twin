@@ -41,7 +41,7 @@ function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const flat = parts.map((part) => (part.index === null ? part : part.toNonIndexed()));
   const merged = mergeGeometries(flat);
   for (const geometry of new Set([...parts, ...flat])) geometry.dispose();
-  if (merged === null) throw new Error("AC unit parts do not share attributes");
+  if (merged === null) throw new Error("AC unit geometry has incompatible vertex attributes");
   return merged;
 }
 
